@@ -45,7 +45,7 @@
                             </span>
                         @endif
                     </div>
-                    <p class="text-xs {{ $statusColor }} font-medium mt-0.5">{{ $statusLabel }}</p>
+                    <p id="status-obrolan" class="text-xs {{ $statusColor }} font-medium mt-0.5" data-status-label="{{ $statusLabel }}">{{ $statusLabel }}</p>
                     <p class="text-[11px] text-[#64748b] mt-0.5 truncate">
                         ID Konsul: <span class="font-semibold text-[#172b45]">{{ $konsultasi->label_konsultasi }}</span>
                     </p>
@@ -275,6 +275,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         const konsultasiId = {{ $konsultasi->id }};
         const statusSelesai = {{ $konsultasi->status === 'selesai' ? 'true' : 'false' }};
+        const urlMengetik = '{{ route('konsultasi.mengetik', $konsultasi->id) }}';
 
         window.retryGambar = function (img) {
             const percobaan = parseInt(img.dataset.percobaan || '0', 10);
@@ -701,6 +702,43 @@
             if (!isNaN(v) && v > lastId) lastId = v;
         });
 
+        const statusObrolan = document.getElementById('status-obrolan');
+        function tampilkanStatusMengetik(sedangMengetik) {
+            if (!statusObrolan) return;
+            if (sedangMengetik) {
+                statusObrolan.textContent = 'sedang mengetik...';
+                statusObrolan.classList.remove('text-[#1E3A8A]', 'text-[#b45309]', 'text-[#64748b]');
+                statusObrolan.classList.add('text-[#00a884]');
+            } else {
+                statusObrolan.textContent = statusObrolan.dataset.statusLabel || statusObrolan.textContent;
+                statusObrolan.classList.remove('text-[#00a884]');
+                statusObrolan.classList.add('{{ $statusColor }}');
+            }
+        }
+
+        let terakhirKirimMengetik = 0;
+        async function kirimStatusMengetik() {
+            const sekarang = Date.now();
+            if (sekarang - terakhirKirimMengetik < 2500) return;
+            terakhirKirimMengetik = sekarang;
+            try {
+                await fetch(urlMengetik, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+            } catch (e) { /* silent */ }
+        }
+
+        if (input && !statusSelesai) {
+            input.addEventListener('input', function () {
+                if (this.value.trim() !== '') kirimStatusMengetik();
+            });
+        }
+
         async function pollPesan() {
             if (document.hidden) return;
             try {
@@ -713,6 +751,7 @@
                     window.location.reload();
                     return;
                 }
+                tampilkanStatusMengetik(!!data.lawan_mengetik);
                 if (Array.isArray(data.pesans)) {
                     let adaPesanMasuk = false;
                     data.pesans.forEach(p => {
@@ -725,7 +764,10 @@
                         if (p.id > lastId) lastId = p.id;
                     });
                     if (data.pesans.length) gulirKeBawah(false);
-                    if (adaPesanMasuk) tandaiDibacaKeServer();
+                    if (adaPesanMasuk) {
+                        tampilkanStatusMengetik(false);
+                        tandaiDibacaKeServer();
+                    }
                 }
                 if (typeof data.dibaca_hingga === 'number') {
                     tandaiBubbleTerbaca(data.dibaca_hingga);

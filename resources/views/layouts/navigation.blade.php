@@ -49,6 +49,10 @@
     // Versi aktivitas dipakai polling ringan agar status/respon konsultasi
     // langsung tampil tanpa perlu refresh manual.
     $versiAktivitas = null;
+    $versiPesan = null;
+
+    // Hanya halaman daftar obrolan yang memantau pesan masuk.
+    $pantauPesan = request()->routeIs('audiens.konsultasi-saya', 'konsultan.obrolan');
 
     if ($role !== 'admin') {
         $queryBelumDibaca = \App\Models\Pesan::belumDibacaOleh($user);
@@ -92,6 +96,10 @@
         }
 
         $semuaKonsultasi = \App\Models\Konsultasi::with(['audiens', 'konsultan'])
+            ->withMax(['pesans' => function ($query) use ($user) {
+                // Hanya pesan masuk yang dihitung untuk versi pesan.
+                $query->where('pengirim_id', '!=', $user->id);
+            }], 'id')
             ->where(function ($query) use ($user, $role) {
                 if ($role === 'konsultan') {
                     $query->where('konsultan_id', $user->id)
@@ -104,6 +112,7 @@
             ->get();
 
         $versiAktivitas = \App\Models\Konsultasi::versiAktivitasDari($semuaKonsultasi);
+        $versiPesan = \App\Models\Konsultasi::versiPesanDari($semuaKonsultasi);
 
         // Tampilkan respon terbaru (7 hari terakhir) agar tidak menumpuk
         // dengan konsultasi lama yang sudah selesai.
@@ -449,12 +458,17 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const versiAwal = @json($versiAktivitas);
+            const versiPesanAwal = @json($versiPesan);
+            const pantauPesan = @json($pantauPesan);
             let versiTerakhir = versiAwal;
+            let versiPesanTerakhir = versiPesanAwal;
             let sedangMemeriksa = false;
 
             // Polling ringan: bila status/alasan tolak konsultasi berubah,
             // halaman dimuat ulang otomatis sehingga notifikasi dan isi
             // obrolan (termasuk balasan otomatis konsultan) langsung tampil.
+            // Di halaman daftar obrolan, pesan masuk juga memicu muat ulang
+            // agar preview dan notifikasi baru muncul tanpa refresh manual.
             async function periksaAktivitas() {
                 if (document.hidden || sedangMemeriksa) return;
 
@@ -470,9 +484,34 @@
                     if (!res.ok) return;
 
                     const data = await res.json();
+
+                    if (Array.isArray(data.mengetik)) {
+                        document.querySelectorAll('.wa-chat-item[data-konsultasi-id]').forEach(function (item) {
+                            const id = parseInt(item.dataset.konsultasiId, 10);
+                            const sedangMengetik = data.mengetik.includes(id);
+                            const preview = item.querySelector('.wa-chat-preview-text');
+                            const typing = item.querySelector('.wa-chat-typing');
+                            if (preview && typing) {
+                                preview.classList.toggle('hidden', sedangMengetik);
+                                typing.classList.toggle('hidden', !sedangMengetik);
+                            }
+                        });
+                    }
+
                     if (data && data.versi && data.versi !== versiTerakhir) {
                         versiTerakhir = data.versi;
                         window.location.reload();
+                        return;
+                    }
+
+                    if (pantauPesan && data && data.versi_pesan && data.versi_pesan !== versiPesanTerakhir) {
+                        versiPesanTerakhir = data.versi_pesan;
+
+                        // Panel chat punya polling pesan sendiri. Saat percakapan
+                        // terbuka, jangan muat ulang agar isi ketikan tidak hilang.
+                        if (!document.getElementById('chat-box')) {
+                            window.location.reload();
+                        }
                     }
                 } catch (e) {
                     /* silent: koneksi terputus sementara */

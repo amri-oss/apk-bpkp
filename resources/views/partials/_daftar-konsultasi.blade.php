@@ -32,6 +32,7 @@
         @endphp
 
         <div class="group relative wa-chat-item {{ $sedangDibuka ? 'is-active' : '' }}"
+             data-konsultasi-id="{{ $k->id }}"
              data-cari="{{ strtolower(($lawanBicara->name ?? '') . ' ' . $k->label_konsultasi) }}">
             <a href="{{ route($rutaChat ?? 'konsultasi.show', $k->id) }}"
                 class="flex items-center gap-1.5 min-w-0" style="padding: 4px 8px 4px 8px;">
@@ -59,11 +60,14 @@
 
                     <div class="flex items-center gap-2 mt-0.5 min-w-0">
                         <p class="wa-chat-preview text-[10px] leading-tight truncate flex-1">
-                            @if ($pesanTerakhir)
-                                {{ $pesanTerakhir->isi_pesan ?: '📎 File' }}
-                            @else
-                                <span class="italic">Belum ada pesan</span>
-                            @endif
+                            <span class="wa-chat-preview-text">
+                                @if ($pesanTerakhir)
+                                    {{ $pesanTerakhir->isi_pesan ?: '📎 File' }}
+                                @else
+                                    <span class="italic">Belum ada pesan</span>
+                                @endif
+                            </span>
+                            <span class="wa-chat-typing hidden italic text-[#00a884] font-medium">sedang mengetik...</span>
                         </p>
                     </div>
 

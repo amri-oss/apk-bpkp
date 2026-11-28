@@ -107,6 +107,18 @@ class Konsultasi extends Model
         })->implode('|'));
     }
 
+    /**
+     * Versi ringkas pesan masuk untuk polling daftar konsultasi.
+     * Hanya pesan dari lawan bicara yang dihitung, sehingga pesan yang
+     * dikirim sendiri tidak memicu halaman dimuat ulang.
+     */
+    public static function versiPesanDari(\Illuminate\Support\Collection $konsultasis): string
+    {
+        return md5($konsultasis->map(function (Konsultasi $konsultasi) {
+            return $konsultasi->id . ':' . ($konsultasi->pesans_max_id ?? 0);
+        })->implode('|'));
+    }
+
     public function pesans()
     {
         return $this->hasMany(Pesan::class)->orderBy('created_at');

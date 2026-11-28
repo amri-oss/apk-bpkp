@@ -9,6 +9,7 @@ use App\Models\Konsultasi;
 use App\Models\Pesan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class PesanController extends Controller
@@ -58,6 +59,10 @@ class PesanController extends Controller
             ] : null,
         ]);
 
+        $lawanId = $konsultasi->audiens_id === $user->id
+            ? (int) $konsultasi->konsultan_id
+            : (int) $konsultasi->audiens_id;
+
         return response()->json([
             'pesans' => $pesans,
             'status' => $konsultasi->status,
@@ -67,6 +72,7 @@ class PesanController extends Controller
                 ->where('pengirim_id', $user->id)
                 ->whereNotNull('dibaca_at')
                 ->max('id'),
+            'lawan_mengetik' => Cache::has('konsultasi-mengetik:' . $konsultasi->id . ':' . $lawanId),
         ]);
     }
 

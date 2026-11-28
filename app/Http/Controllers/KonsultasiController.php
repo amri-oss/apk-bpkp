@@ -9,6 +9,7 @@ use App\Models\Konsultasi;
 use App\Models\Pesan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -59,6 +60,11 @@ class KonsultasiController extends Controller
         $user = Auth::user();
 
         $konsultasis = Konsultasi::query()
+            ->withMax(['pesans' => function ($query) use ($user) {
+                // Hanya pesan masuk yang memengaruhi versi, agar pesan yang
+                // dikirim sendiri tidak memicu muat ulang halaman.
+                $query->where('pengirim_id', '!=', $user->id);
+            }], 'id')
             ->where(function ($query) use ($user) {
                 $query->where(function ($q) use ($user) {
                     $q->where('audiens_id', $user->id)
@@ -70,9 +76,46 @@ class KonsultasiController extends Controller
             })
             ->get(['id', 'status', 'alasan_tolak', 'updated_at']);
 
+        $mengetik = $konsultasis
+            ->filter(fn ($konsultasi) => Cache::has($this->kunciMengetik($konsultasi, $this->idLawanBicara($konsultasi, $user->id))))
+            ->pluck('id')
+            ->values();
+
         return response()->json([
             'versi' => Konsultasi::versiAktivitasDari($konsultasis),
+            'versi_pesan' => Konsultasi::versiPesanDari($konsultasis),
+            'mengetik' => $mengetik,
         ]);
+    }
+
+    /**
+     * Tandai pengguna sedang mengetik di konsultasi ini.
+     * Status disimpan sementara di cache (5 detik) tanpa database.
+     */
+    public function mengetik(Konsultasi $konsultasi)
+    {
+        $user = Auth::user();
+
+        abort_unless(
+            $konsultasi->audiens_id === $user->id || $konsultasi->konsultan_id === $user->id,
+            403
+        );
+
+        Cache::put($this->kunciMengetik($konsultasi, $user->id), 1, now()->addSeconds(5));
+
+        return response()->json(['success' => true]);
+    }
+
+    private function kunciMengetik(Konsultasi $konsultasi, int $userId): string
+    {
+        return 'konsultasi-mengetik:' . $konsultasi->id . ':' . $userId;
+    }
+
+    private function idLawanBicara(Konsultasi $konsultasi, int $userId): int
+    {
+        return $konsultasi->audiens_id === $userId
+            ? (int) $konsultasi->konsultan_id
+            : (int) $konsultasi->audiens_id;
     }
 
     public function destroy(Konsultasi $konsultasi)

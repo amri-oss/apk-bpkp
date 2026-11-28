@@ -332,6 +332,58 @@ class ChatNotifikasiTest extends TestCase
         $this->assertSame(1, $konsultasi->pesans()->count());
     }
 
+    public function test_versi_pesan_berubah_saat_ada_pesan_masuk_baru(): void
+    {
+        [$audiens, $konsultan] = $this->pasangan();
+
+        $konsultasi = $this->buatKonsultasi($audiens, $konsultan);
+
+        $versiAwal = $this->actingAs($audiens)
+            ->getJson(route('aktivitas-konsultasi.versi'))
+            ->assertOk()
+            ->json('versi_pesan');
+
+        $this->buatPesan($konsultasi, $konsultan, 'Pesan masuk');
+
+        $versiBaru = $this->actingAs($audiens)
+            ->getJson(route('aktivitas-konsultasi.versi'))
+            ->assertOk()
+            ->json('versi_pesan');
+
+        $this->assertNotSame($versiAwal, $versiBaru);
+
+        // Pesan yang dikirim sendiri tidak boleh memicu muat ulang daftar.
+        $this->buatPesan($konsultasi, $audiens, 'Pesan sendiri');
+
+        $versiSetelahKirimSendiri = $this->actingAs($audiens)
+            ->getJson(route('aktivitas-konsultasi.versi'))
+            ->assertOk()
+            ->json('versi_pesan');
+
+        $this->assertSame($versiBaru, $versiSetelahKirimSendiri);
+    }
+
+    public function test_versi_pesan_konsultan_berubah_saat_audiens_mengirim_pesan(): void
+    {
+        [$audiens, $konsultan] = $this->pasangan();
+
+        $konsultasi = $this->buatKonsultasi($audiens, $konsultan);
+
+        $versiAwal = $this->actingAs($konsultan)
+            ->getJson(route('aktivitas-konsultasi.versi'))
+            ->assertOk()
+            ->json('versi_pesan');
+
+        $this->buatPesan($konsultasi, $audiens, 'Pertanyaan audiens');
+
+        $versiBaru = $this->actingAs($konsultan)
+            ->getJson(route('aktivitas-konsultasi.versi'))
+            ->assertOk()
+            ->json('versi_pesan');
+
+        $this->assertNotSame($versiAwal, $versiBaru);
+    }
+
     public function test_versi_aktivitas_berubah_ketika_status_konsultasi_diubah(): void
     {
         [$audiens, $konsultan] = $this->pasangan();
@@ -351,6 +403,28 @@ class ChatNotifikasiTest extends TestCase
             ->json('versi');
 
         $this->assertNotSame($versiAwal, $versiBaru);
+    }
+
+    public function test_status_mengetik_terlihat_oleh_lawan_bicara(): void
+    {
+        [$audiens, $konsultan] = $this->pasangan();
+
+        $konsultasi = $this->buatKonsultasi($audiens, $konsultan);
+
+        $this->actingAs($konsultan)
+            ->postJson(route('konsultasi.mengetik', $konsultasi))
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->actingAs($audiens)
+            ->getJson(route('pesan.index', $konsultasi))
+            ->assertOk()
+            ->assertJson(['lawan_mengetik' => true]);
+
+        $this->actingAs($audiens)
+            ->getJson(route('aktivitas-konsultasi.versi'))
+            ->assertOk()
+            ->assertJsonFragment(['mengetik' => [$konsultasi->id]]);
     }
 
     public function test_pratinjau_obrolan_yang_sudah_dibersihkan_tidak_menampilkan_pesan_lama(): void
