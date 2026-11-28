@@ -43,6 +43,11 @@ class DashboardController extends Controller
         $selected = $konsultasi ?? (request()->boolean('daftar') ? null : $konsultasis->first());
 
         if ($selected) {
+            // Tandai respon konsultasi ini sudah dibaca saat obrolan dibuka.
+            session([
+                Konsultasi::kunciSessionRespon($user->id, $selected->id) => $selected->kunciRespon(),
+            ]);
+
             $selected->load([
                 'pesans' => function ($query) use ($user, $selected) {
                     $query->where(function ($q) use ($user) {

@@ -69,6 +69,49 @@ class ChatNotifikasiTest extends TestCase
         $this->assertMatchesRegularExpression('/-right-1 -top-1[^>]*>\s*3\s*</', $html);
     }
 
+    public function test_lonceng_menghitung_respon_konsultasi_belum_dibaca(): void
+    {
+        [$audiens, $konsultan] = $this->pasangan();
+
+        $konsultasi = $this->buatKonsultasi($audiens, $konsultan, 'berlangsung');
+
+        $html = $this->actingAs($audiens)
+            ->get(route('audiens.konsultasi-saya', ['daftar' => 1]))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/-right-1 -top-1[^>]*>\s*1\s*</', $html);
+
+        // Membuka obrolan menandai respon sudah dibaca sehingga angka hilang.
+        $this->actingAs($audiens)
+            ->get(route('audiens.konsultasi-saya', $konsultasi))
+            ->assertOk();
+
+        $this->actingAs($audiens)
+            ->get(route('audiens.konsultasi-saya', ['daftar' => 1]))
+            ->assertOk()
+            ->assertDontSee('-right-1 -top-1', false);
+    }
+
+    public function test_notifikasi_respon_dan_pesan_diurutkan_berdasarkan_waktu(): void
+    {
+        [$audiens, $konsultan] = $this->pasangan();
+
+        $respon = $this->buatKonsultasi($audiens, $konsultan, 'berlangsung');
+        $respon->forceFill(['updated_at' => now()->subMinutes(30)])->save();
+
+        $pesan = $this->buatKonsultasi($audiens, $konsultan, 'menunggu');
+        $this->buatPesan($pesan, $konsultan, 'Pesan baru', now()->subMinutes(5)->toDateTimeString());
+
+        $html = $this->actingAs($audiens)
+            ->get(route('audiens.konsultasi-saya', ['daftar' => 1]))
+            ->assertOk()
+            ->getContent();
+
+        // Pesan yang lebih baru harus tampil lebih dulu daripada respon lama.
+        $this->assertMatchesRegularExpression('/data-jenis="pesan".*data-jenis="respon"/s', $html);
+    }
+
     public function test_notifikasi_menampilkan_respon_konsultasi_dan_id_konsul(): void
     {
         $audiens = User::factory()->create(['role' => 'audiens', 'name' => 'Rizka']);

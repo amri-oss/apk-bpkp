@@ -12,7 +12,7 @@
                                 <p class="text-[#64748b] text-xs mt-0.5">Konsultasi Saya</p>
                             </div>
                             <a href="{{ route('audiens.pilih-konsultan') }}"
-                               class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1E3A8A] text-white hover:bg-[#2563eb] transition"
+                               class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1E3A8A] text-white hover:bg-[#2563eb] transition"
                                title="Konsultasi Baru" aria-label="Konsultasi Baru">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />

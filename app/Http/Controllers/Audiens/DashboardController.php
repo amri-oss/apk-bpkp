@@ -60,6 +60,11 @@ class DashboardController extends Controller
         if ($dipilih) {
             abort_unless($dipilih->audiens_id === $user->id, 403);
 
+            // Tandai respon konsultasi ini sudah dibaca saat obrolan dibuka.
+            session([
+                Konsultasi::kunciSessionRespon($user->id, $dipilih->id) => $dipilih->kunciRespon(),
+            ]);
+
             $dipilih->load([
                 'pesans' => function ($query) use ($user, $dipilih) {
                     $query->where(function ($q) use ($user) {

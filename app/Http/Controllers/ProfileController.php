@@ -62,6 +62,9 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // Audiens tidak diizinkan menghapus akunnya sendiri.
+        abort_if($request->user()?->role === 'audiens', 403);
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);

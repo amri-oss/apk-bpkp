@@ -19,7 +19,7 @@
         'audiens' => [
             ['label' => 'Dashboard',       'route' => 'audiens.dashboard',       'active' => 'audiens.dashboard'],
             ['label' => 'Pilih Konsultan', 'route' => 'audiens.pilih-konsultan', 'active' => 'audiens.pilih-konsultan'],
-            ['label' => 'Konsultasi Saya', 'route' => 'audiens.konsultasi-saya', 'active' => 'audiens.konsultasi-saya'],
+            ['label' => 'Konsultasi Saya', 'route' => 'audiens.konsultasi-saya', 'active' => 'audiens.konsultasi-saya', 'params' => ['daftar' => 1]],
         ],
     ];
 
@@ -42,8 +42,9 @@
     $ringkasanNotif = collect();
 
     // Notifikasi respon konsultasi: disetujui, ditolak, atau selesai.
-    $ringkasanRespon = collect();
-    $adaResponBaru = false;
+    // Gabungan notifikasi respon dan pesan, diurutkan berdasarkan timestamp.
+    $daftarNotifikasi = collect();
+    $jumlahNotifBelumDibaca = 0;
 
     // Versi aktivitas dipakai polling ringan agar status/respon konsultasi
     // langsung tampil tanpa perlu refresh manual.
@@ -76,6 +77,8 @@
                 $lawan = $role === 'konsultan' ? $konsultasi->audiens : $konsultasi->konsultan;
 
                 return [
+                    'jenis' => 'pesan',
+                    'dibaca' => false,
                     'nama' => $lawan->name ?? 'Pengguna',
                     'inisial' => strtoupper(substr($lawan->name ?? '?', 0, 1)),
                     'label' => $konsultasi->label_konsultasi,
@@ -104,19 +107,33 @@
 
         // Tampilkan respon terbaru (7 hari terakhir) agar tidak menumpuk
         // dengan konsultasi lama yang sudah selesai.
-        $ringkasanRespon = $semuaKonsultasi
-            ->filter(fn ($konsultasi) => in_array($konsultasi->status, ['berlangsung', 'selesai'], true)
-                && $konsultasi->updated_at
-                && $konsultasi->updated_at->gte(now()->subDays(7)))
+        $semuaRespon = $semuaKonsultasi
+            ->filter(function ($konsultasi) use ($role) {
+                if (!in_array($konsultasi->status, ['berlangsung', 'selesai'], true)) {
+                    return false;
+                }
+
+                if (!$konsultasi->updated_at || $konsultasi->updated_at->lt(now()->subDays(7))) {
+                    return false;
+                }
+
+                // Konsultan tidak perlu notifikasi atas persetujuan/penolakan
+                // yang ia lakukan sendiri. Hanya penandaan selesai oleh audiens
+                // yang relevan untuknya.
+                if ($role === 'konsultan' && $konsultasi->jenisRespon() !== 'selesai') {
+                    return false;
+                }
+
+                return true;
+            })
             ->sortByDesc('updated_at')
-            ->take(5)
-            ->map(function ($konsultasi) use ($role) {
+            ->map(function ($konsultasi) use ($user, $role) {
                 $jenis = $konsultasi->jenisRespon();
 
                 $warna = match ($jenis) {
-                    'disetujui' => 'emerald',
-                    'ditolak' => 'red',
-                    default => 'slate',
+                    'disetujui' => 'biru',
+                    'ditolak' => 'merah',
+                    default => 'abu',
                 };
 
                 $keterangan = $role === 'konsultan'
@@ -131,7 +148,11 @@
                         default => 'Konsultasi telah diselesaikan',
                     };
 
+                $kunciDibaca = \App\Models\Konsultasi::kunciSessionRespon($user->id, $konsultasi->id);
+
                 return [
+                    'jenis' => 'respon',
+                    'dibaca' => session($kunciDibaca) === $konsultasi->kunciRespon(),
                     'judul' => $konsultasi->judulRespon(),
                     'label' => $konsultasi->label_konsultasi,
                     'warna' => $warna,
@@ -145,9 +166,19 @@
             })
             ->values();
 
-        $adaResponBaru = $ringkasanRespon->contains(
-            fn ($respon) => $respon['waktu'] && $respon['waktu']->gte(now()->subDay())
-        );
+        // Gabungkan respon konsultasi dan pesan belum dibaca, lalu urutkan
+        // sesuai timestamp terbaru agar tampil sebagai satu daftar notifikasi.
+        $daftarNotifikasi = $semuaRespon
+            ->concat($ringkasanNotif)
+            ->sortByDesc(fn ($notif) => $notif['waktu']->getTimestamp())
+            ->take(10)
+            ->values();
+
+        $jumlahResponBelumDibaca = $semuaRespon
+            ->where('dibaca', false)
+            ->count();
+
+        $jumlahNotifBelumDibaca = $totalBelumDibaca + $jumlahResponBelumDibaca;
     }
 @endphp
 
@@ -192,12 +223,10 @@
                         @click="notifOpen = !notifOpen; profileOpen = false"
                         class="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-[#60A5FA]/50 hover:text-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#60A5FA]/30"
                         aria-haspopup="menu" :aria-expanded="notifOpen.toString()" aria-label="Notifikasi">
-                    @if ($totalBelumDibaca > 0)
+                    @if ($jumlahNotifBelumDibaca > 0)
                         <span class="absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
-                            {{ $totalBelumDibaca > 99 ? '99+' : $totalBelumDibaca }}
+                            {{ $jumlahNotifBelumDibaca > 99 ? '99+' : $jumlahNotifBelumDibaca }}
                         </span>
-                    @elseif ($adaResponBaru)
-                        <span class="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" title="Ada respon konsultasi baru"></span>
                     @endif
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
@@ -217,19 +246,19 @@
                         <h6 class="text-sm font-semibold text-slate-900">Notifikasi</h6>
                     </div>
                     <div class="max-h-80 overflow-auto py-1">
-                        @if ($ringkasanRespon->isNotEmpty())
-                            <div class="px-4 pb-1 pt-2">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Respon Konsultasi</p>
-                            </div>
-                            @foreach ($ringkasanRespon as $respon)
-                                <a href="{{ $respon['url'] }}" class="flex items-start gap-3 px-4 py-2.5 transition hover:bg-slate-50">
+                        @forelse ($daftarNotifikasi as $notif)
+                            <a href="{{ $notif['url'] }}"
+                               data-jenis="{{ $notif['jenis'] }}"
+                               data-dibaca="{{ $notif['dibaca'] ? '1' : '0' }}"
+                               class="flex items-start gap-3 px-4 py-2.5 transition {{ $notif['dibaca'] ? 'bg-white hover:bg-slate-50' : 'bg-slate-100 hover:bg-slate-200' }}">
+                                @if ($notif['jenis'] === 'respon')
                                     <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full
-                                        {{ $respon['warna'] === 'emerald' ? 'bg-emerald-50 text-emerald-600' : ($respon['warna'] === 'red' ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-600') }}">
-                                        @if ($respon['warna'] === 'red')
+                                        {{ $notif['warna'] === 'biru' ? 'bg-blue-50 text-[#1E3A8A]' : ($notif['warna'] === 'merah' ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-600') }}">
+                                        @if ($notif['warna'] === 'merah')
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                             </svg>
-                                        @elseif ($respon['warna'] === 'emerald')
+                                        @elseif ($notif['warna'] === 'biru')
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                             </svg>
@@ -240,28 +269,19 @@
                                         @endif
                                     </div>
                                     <div class="min-w-0 flex-1">
-                                        <p class="truncate text-sm font-semibold text-slate-900">{{ $respon['judul'] }}</p>
-                                        <p class="mt-0.5 truncate text-[11px] font-semibold text-[#1E3A8A]">ID Konsul: {{ $respon['label'] }}</p>
+                                        <p class="truncate text-sm font-semibold text-slate-900">{{ $notif['judul'] }}</p>
+                                        <p class="mt-0.5 truncate text-[11px] font-semibold text-[#1E3A8A]">ID Konsul: {{ $notif['label'] }}</p>
                                         <p class="mt-0.5 text-xs text-slate-500">
-                                            {{ $respon['keterangan'] }}
-                                            · {{ $respon['waktu']->isToday() ? $respon['waktu']->format('H:i') : $respon['waktu']->format('d/m') }}
+                                            {{ $notif['keterangan'] }}
+                                            · {{ $notif['waktu']->isToday() ? $notif['waktu']->format('H:i') : $notif['waktu']->format('d/m') }}
                                         </p>
-                                        @if ($respon['alasan'])
+                                        @if ($notif['alasan'])
                                             <p class="mt-1 line-clamp-2 rounded-md bg-red-50 px-2 py-1 text-[11px] text-red-700">
-                                                Alasan: {{ $respon['alasan'] }}
+                                                Alasan: {{ $notif['alasan'] }}
                                             </p>
                                         @endif
                                     </div>
-                                </a>
-                            @endforeach
-                        @endif
-
-                        @if ($ringkasanNotif->isNotEmpty())
-                            <div class="px-4 pb-1 pt-2 {{ $ringkasanRespon->isNotEmpty() ? 'mt-1 border-t border-slate-100' : '' }}">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pesan Belum Dibaca</p>
-                            </div>
-                            @foreach ($ringkasanNotif as $notif)
-                                <a href="{{ $notif['url'] }}" class="flex items-start gap-3 px-4 py-2.5 transition hover:bg-slate-50">
+                                @else
                                     <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A]/10 text-sm font-semibold text-[#1E3A8A]">
                                         {{ $notif['inisial'] }}
                                     </div>
@@ -276,11 +296,9 @@
                                     <span class="mt-1 inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] px-1 text-[10px] font-bold leading-none text-white">
                                         {{ $notif['jumlah'] > 99 ? '99+' : $notif['jumlah'] }}
                                     </span>
-                                </a>
-                            @endforeach
-                        @endif
-
-                        @if ($ringkasanRespon->isEmpty() && $ringkasanNotif->isEmpty())
+                                @endif
+                            </a>
+                        @empty
                             <div class="flex items-start gap-3 px-4 py-3 hover:bg-slate-50">
                                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A]/10 text-[#1E3A8A]">
                                     <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
@@ -290,11 +308,11 @@
                                     <p class="mt-0.5 text-xs text-slate-500">Aktivitas terbaru akan muncul di sini.</p>
                                 </div>
                             </div>
-                        @endif
+                        @endforelse
                     </div>
                     <div class="border-t border-slate-100 px-4 py-2.5 text-center">
-                        @if ($ringkasanNotif->isNotEmpty() || $ringkasanRespon->isNotEmpty())
-                            <a href="{{ $role === 'konsultan' ? route('konsultan.obrolan', ['daftar' => 1]) : route('audiens.konsultasi-saya') }}"
+                        @if ($daftarNotifikasi->isNotEmpty())
+                            <a href="{{ $role === 'konsultan' ? route('konsultan.obrolan', ['daftar' => 1]) : route('audiens.konsultasi-saya', ['daftar' => 1]) }}"
                                class="text-xs font-semibold text-[#1E3A8A] hover:underline">Lihat semua obrolan</a>
                         @else
                             <span class="text-xs font-medium text-slate-400">Pusat notifikasi</span>

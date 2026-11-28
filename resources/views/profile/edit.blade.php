@@ -106,11 +106,6 @@
                                style="background: #0A84FF; color: #ffffff; font-weight: 700; font-size: 14px; padding: 10px 32px; border-radius: 12px; text-decoration: none;">
                                 Edit
                             </a>
-
-                            <button type="button" x-data="" x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-                                    style="background: #FF3B47; color: #ffffff; font-weight: 700; font-size: 14px; padding: 10px 32px; border-radius: 12px; border: 0; cursor: pointer;">
-                                Hapus
-                            </button>
                         </div>
                     @endif
                 </div>
@@ -123,19 +118,10 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {{-- Ganti password --}}
-                <div class="p-4 sm:p-6 bg-white rounded-2xl shadow-md" style="border-left: 4px solid #0A84FF;">
-                    <div class="max-w-xl">
-                        @include('profile.partials.update-password-form')
-                    </div>
-                </div>
-
-                {{-- Hapus akun --}}
-                <div class="p-4 sm:p-6 bg-white rounded-2xl shadow-md" style="border-left: 4px solid #F87171;">
-                    <div class="max-w-xl">
-                        @include('profile.partials.delete-user-form')
-                    </div>
+            {{-- Ganti password --}}
+            <div class="p-4 sm:p-6 bg-white rounded-2xl shadow-md" style="border-left: 4px solid #0A84FF;">
+                <div class="max-w-xl">
+                    @include('profile.partials.update-password-form')
                 </div>
             </div>
         </div>

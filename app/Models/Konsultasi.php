@@ -78,6 +78,22 @@ class Konsultasi extends Model
     }
 
     /**
+     * Kunci session penanda respon konsultasi sudah dibaca pengguna.
+     */
+    public static function kunciSessionRespon(int $userId, int $konsultasiId): string
+    {
+        return 'konsultasi_respon_dibaca.' . $userId . '.' . $konsultasiId;
+    }
+
+    /**
+     * Identitas respon saat ini; berubah ketika status atau alasan tolak berubah.
+     */
+    public function kunciRespon(): string
+    {
+        return $this->status . '|' . ($this->alasan_tolak ?? '');
+    }
+
+    /**
      * Versi ringkas aktivitas konsultasi untuk polling frontend.
      * Perubahan status, alasan tolak, atau waktu update akan mengubah versi.
      */

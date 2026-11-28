@@ -23,6 +23,11 @@ class KonsultasiController extends Controller
             403
         );
 
+        // Tandai respon konsultasi ini sudah dibaca saat obrolan dibuka.
+        session([
+            Konsultasi::kunciSessionRespon($user->id, $konsultasi->id) => $konsultasi->kunciRespon(),
+        ]);
+
         $batasWaktu = $user->id === $konsultasi->audiens_id
             ? $konsultasi->dibersihkan_audiens_pada
             : $konsultasi->dibersihkan_konsultan_pada;
@@ -133,6 +138,11 @@ class KonsultasiController extends Controller
             $konsultasi->update(['status' => 'berlangsung']);
         }
 
+        // Respon yang dibuat sendiri oleh konsultan langsung dianggap dibaca.
+        session([
+            Konsultasi::kunciSessionRespon($user->id, $konsultasi->id) => $konsultasi->kunciRespon(),
+        ]);
+
         if ($pesanPersetujuan) {
             try {
                 broadcast(new PesanDikirim($pesanPersetujuan))->toOthers();
@@ -173,6 +183,11 @@ class KonsultasiController extends Controller
             'disembunyikan_oleh_konsultan' => true,
         ]);
 
+        // Respon yang dibuat sendiri oleh konsultan langsung dianggap dibaca.
+        session([
+            Konsultasi::kunciSessionRespon($user->id, $konsultasi->id) => $konsultasi->kunciRespon(),
+        ]);
+
         try {
             broadcast(new AktivitasKonsultasi($konsultasi->audiens_id, $konsultasi->id, 'status'))->toOthers();
         } catch (\Throwable $e) {
@@ -197,6 +212,11 @@ class KonsultasiController extends Controller
         );
 
         $konsultasi->update(['status' => 'selesai']);
+
+        // Respon yang dibuat sendiri langsung dianggap dibaca.
+        session([
+            Konsultasi::kunciSessionRespon($user->id, $konsultasi->id) => $konsultasi->kunciRespon(),
+        ]);
 
         $penerimaId = $user->id === $konsultasi->audiens_id
             ? $konsultasi->konsultan_id
