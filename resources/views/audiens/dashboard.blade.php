@@ -87,7 +87,7 @@
                 <p class="text-sm text-gray-500">Sampaikan Keperluan Anda</p>
             </a>
 
-            <a href="{{ route('audiens.konsultasi-saya') }}"
+            <a href="{{ route('audiens.konsultasi-saya', ['daftar' => 1]) }}"
                 class="bg-white rounded-xl shadow-lg p-8 flex flex-col items-center text-center hover:shadow-xl transition border-2 border-blue-500">
                 <div class="w-14 h-14 rounded-full border-2 border-blue-500 flex items-center justify-center mb-4">
                     <svg class="w-7 h-7 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
