@@ -5,7 +5,7 @@
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            Perbarui data dan alamat email akun kamu.
+            Perbarui data diri akun kamu. Email diubah lewat verifikasi OTP.
         </p>
     </header>
 
@@ -96,11 +96,23 @@
         </div>
 
         <div>
-            <x-input-label for="email" value="Email" />
-            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full"
-                          style="border-radius: 12px; height: 46px;"
-                          :value="old('email', $user->email)" required autocomplete="username" />
-            <x-input-error class="mt-2" :messages="$errors->get('email')" />
+            <x-input-label for="email-tetap" value="Email" />
+
+            <div id="email-tetap"
+                 class="mt-1 flex w-full items-center justify-between gap-3 rounded-xl border border-gray-300 bg-gray-50 px-3"
+                 style="height: 46px;">
+                <span class="truncate text-sm text-gray-800">{{ $user->email }}</span>
+
+                @if ($user->email_verified_at)
+                    <span class="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-700">Terverifikasi</span>
+                @else
+                    <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700">Belum verifikasi</span>
+                @endif
+            </div>
+
+            <p class="mt-1 text-xs text-gray-500">
+                Untuk mengganti email, gunakan kartu <strong>Ubah Email</strong> di bawah.
+            </p>
         </div>
 
         <div class="flex items-center gap-4">

@@ -6,13 +6,21 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Penyimpanan dan verifikasi OTP pendaftaran audiens berbasis cache.
+ * Penyimpanan dan verifikasi OTP berbasis cache.
+ *
+ * Dipakai untuk pendaftaran audiens dan untuk perubahan email pada halaman profil.
+ * Tiap keperluan memakai namespace kunci sendiri, sehingga OTP pendaftaran
+ * tidak bisa dipakai untuk mengganti email dan sebaliknya.
  *
  * Tidak mengubah struktur database. Kode OTP disimpan dalam bentuk hash,
  * sehingga bocornya isi cache tidak langsung membuka kode asli.
  */
 class OtpRegistrasiService
 {
+    public const KONTEKS_REGISTRASI = 'registrasi';
+
+    public const KONTEKS_GANTI_EMAIL = 'ganti-email';
+
     public const TTL_MENIT = 10;
 
     public const MAKS_PERCOBAAN = 5;
@@ -38,11 +46,11 @@ class OtpRegistrasiService
      *
      * @return string Kode OTP 6 digit dalam bentuk plaintext (hanya untuk dikirim via email).
      */
-    public function buat(string $email): string
+    public function buat(string $email, string $konteks = self::KONTEKS_REGISTRASI): string
     {
         $kode = (string) random_int(100000, 999999);
 
-        Cache::put($this->kunciOtp($email), [
+        Cache::put($this->kunciOtp($email, $konteks), [
             'hash' => Hash::make($kode),
             'percobaan' => 0,
             'kedaluwarsa' => now()->addMinutes(self::TTL_MENIT)->timestamp,
@@ -56,9 +64,9 @@ class OtpRegistrasiService
      *
      * @return string Salah satu konstanta HASIL_*.
      */
-    public function cek(string $email, string $kode): string
+    public function cek(string $email, string $kode, string $konteks = self::KONTEKS_REGISTRASI): string
     {
-        $kunci = $this->kunciOtp($email);
+        $kunci = $this->kunciOtp($email, $konteks);
         $data = Cache::get($kunci);
 
         if (! is_array($data)) {
@@ -100,28 +108,28 @@ class OtpRegistrasiService
     /**
      * Menentukan apakah pengguna boleh meminta OTP baru.
      */
-    public function bolehKirim(string $email): bool
+    public function bolehKirim(string $email, string $konteks = self::KONTEKS_REGISTRASI): bool
     {
-        if (Cache::has($this->kunciJeda($email))) {
+        if (Cache::has($this->kunciJeda($email, $konteks))) {
             return false;
         }
 
-        return $this->jumlahKirim($email) < self::MAKS_KIRIM_PER_JENDELA;
+        return $this->jumlahKirim($email, $konteks) < self::MAKS_KIRIM_PER_JENDELA;
     }
 
     /**
      * Mencatat bahwa OTP sudah dikirim (cooldown + kuota pengiriman).
      */
-    public function tandaiTerkirim(string $email): void
+    public function tandaiTerkirim(string $email, string $konteks = self::KONTEKS_REGISTRASI): void
     {
         Cache::put(
-            $this->kunciJeda($email),
+            $this->kunciJeda($email, $konteks),
             true,
             now()->addSeconds(self::JEDA_KIRIM_DETIK)
         );
 
-        $kunciJumlah = $this->kunciJumlah($email);
-        $jumlah = $this->jumlahKirim($email) + 1;
+        $kunciJumlah = $this->kunciJumlah($email, $konteks);
+        $jumlah = $this->jumlahKirim($email, $konteks) + 1;
 
         Cache::put(
             $kunciJumlah,
@@ -133,38 +141,38 @@ class OtpRegistrasiService
     /**
      * Menghapus OTP yang tersimpan (misalnya ketika pengiriman email gagal).
      */
-    public function lupakan(string $email): void
+    public function lupakan(string $email, string $konteks = self::KONTEKS_REGISTRASI): void
     {
-        Cache::forget($this->kunciOtp($email));
+        Cache::forget($this->kunciOtp($email, $konteks));
     }
 
     /**
      * Membersihkan seluruh data OTP dan penghitung setelah verifikasi berhasil.
      */
-    public function bersihkan(string $email): void
+    public function bersihkan(string $email, string $konteks = self::KONTEKS_REGISTRASI): void
     {
-        Cache::forget($this->kunciOtp($email));
-        Cache::forget($this->kunciJeda($email));
-        Cache::forget($this->kunciJumlah($email));
+        Cache::forget($this->kunciOtp($email, $konteks));
+        Cache::forget($this->kunciJeda($email, $konteks));
+        Cache::forget($this->kunciJumlah($email, $konteks));
     }
 
-    private function jumlahKirim(string $email): int
+    private function jumlahKirim(string $email, string $konteks): int
     {
-        return (int) Cache::get($this->kunciJumlah($email), 0);
+        return (int) Cache::get($this->kunciJumlah($email, $konteks), 0);
     }
 
-    private function kunciOtp(string $email): string
+    private function kunciOtp(string $email, string $konteks): string
     {
-        return 'otp:registrasi:'.sha1(mb_strtolower(trim($email)));
+        return 'otp:'.$konteks.':'.sha1(mb_strtolower(trim($email)));
     }
 
-    private function kunciJeda(string $email): string
+    private function kunciJeda(string $email, string $konteks): string
     {
-        return 'otp:registrasi:jeda:'.sha1(mb_strtolower(trim($email)));
+        return 'otp:'.$konteks.':jeda:'.sha1(mb_strtolower(trim($email)));
     }
 
-    private function kunciJumlah(string $email): string
+    private function kunciJumlah(string $email, string $konteks): string
     {
-        return 'otp:registrasi:jumlah:'.sha1(mb_strtolower(trim($email)));
+        return 'otp:'.$konteks.':jumlah:'.sha1(mb_strtolower(trim($email)));
     }
 }

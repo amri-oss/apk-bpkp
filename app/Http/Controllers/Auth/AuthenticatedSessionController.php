@@ -30,7 +30,8 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         $user = Auth::user();
-        $user->update(['last_login_at' => now()]);
+        // last_login_at tidak ada di $fillable, jadi pakai forceFill agar benar-benar tersimpan.
+        $user->forceFill(['last_login_at' => now()])->save();
 
         ActivityLog::catat($user->id, 'Login', $user->name . ' (' . $user->role . ') login ke sistem');
 

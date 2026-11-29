@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileEmailController;
 use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\PesanController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -34,6 +35,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Perubahan email wajib lewat OTP yang dikirim ke email baru.
+    Route::post('/profile/email/otp', [ProfileEmailController::class, 'kirimOtp'])
+        ->middleware('throttle:5,1,profile-email')
+        ->name('profile.email.otp');
+
+    Route::post('/profile/email/verifikasi', [ProfileEmailController::class, 'verifikasi'])
+        ->middleware('throttle:10,1,profile-email-verifikasi')
+        ->name('profile.email.verify');
+
+    Route::post('/profile/email/kirim-ulang', [ProfileEmailController::class, 'kirimUlang'])
+        ->middleware('throttle:5,1,profile-email-kirim-ulang')
+        ->name('profile.email.resend');
+
+    Route::post('/profile/email/batal', [ProfileEmailController::class, 'batal'])
+        ->name('profile.email.cancel');
 
     Route::get('/aktivitas-konsultasi/versi', [KonsultasiController::class, 'versiAktivitas'])->name('aktivitas-konsultasi.versi');
     Route::post('/konsultasi/{konsultasi}/mengetik', [KonsultasiController::class, 'mengetik'])->name('konsultasi.mengetik');

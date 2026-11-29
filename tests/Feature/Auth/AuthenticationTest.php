@@ -30,6 +30,20 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('audiens.dashboard', absolute: false));
     }
 
+    public function test_last_login_at_is_recorded_when_user_logs_in(): void
+    {
+        $user = User::factory()->create(['role' => 'audiens']);
+
+        $this->assertNull($user->last_login_at);
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertNotNull($user->fresh()->last_login_at);
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();

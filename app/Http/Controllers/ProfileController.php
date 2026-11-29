@@ -46,13 +46,7 @@ class ProfileController extends Controller
         }
 
         // forceFill supaya tanggal_lahir dan foto_profil tersimpan tanpa perlu diubah di $fillable
-        $user->forceFill($data);
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
+        $user->forceFill($data)->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

@@ -13,6 +13,10 @@
         $bidang = $profil?->kategori?->nama_kategori;
         $aktif  = $profil ? (bool) $profil->aktif : (bool) ($user->is_active ?? true);
 
+        // Ringkasan umur akun dan aktivitas login terakhir.
+        $bergabung     = $user->created_at?->locale('id')->translatedFormat('d F Y');
+        $terakhirMasuk = $user->last_login_at?->locale('id')->translatedFormat('d M Y, H:i');
+
         $roleStyle = [
             'admin'     => 'bg-[#FFE1D6] text-[#D9531E]',
             'konsultan' => 'bg-[#D6E6FA] text-[#2B6CC4]',
@@ -85,6 +89,17 @@
                                 @endif
                             </div>
 
+                            <dl class="mt-4 space-y-2 border-t border-gray-100 pt-4 text-sm">
+                                <div class="flex items-start justify-between gap-3">
+                                    <dt class="text-gray-500">Bergabung sejak</dt>
+                                    <dd class="text-right font-semibold text-gray-800">{{ $bergabung ?? '-' }}</dd>
+                                </div>
+                                <div class="flex items-start justify-between gap-3">
+                                    <dt class="text-gray-500">Terakhir masuk</dt>
+                                    <dd class="text-right font-semibold text-gray-800">{{ $terakhirMasuk ?? 'Belum tercatat' }}</dd>
+                                </div>
+                            </dl>
+
                             <a href="#informasi-profil"
                                class="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[#0A84FF] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0070e0]">
                                 Edit Profil
@@ -99,6 +114,34 @@
                     <div id="informasi-profil" class="rounded-2xl bg-white p-4 shadow-md sm:p-8" style="border-left: 4px solid #00C2FF; scroll-margin-top: 128px;">
                         <div class="max-w-2xl">
                             @include('profile.partials.update-profile-information-form')
+                        </div>
+                    </div>
+
+                    {{-- Ubah email lewat OTP (bisa dibuka/tutup) --}}
+                    <div id="kartu-ubah-email"
+                         x-data="{ bukaEmail: {{ (session()->has('ganti_email_otp') || $errors->gantiEmail->any() || in_array(session('status'), ['otp-ganti-email-terkirim', 'email-diubah'], true)) ? 'true' : 'false' }} }"
+                         class="overflow-hidden rounded-2xl bg-white shadow-md"
+                         style="border-left: 4px solid #7C3AED; scroll-margin-top: 128px;">
+                        <button type="button"
+                                @click="bukaEmail = !bukaEmail"
+                                class="flex w-full items-center justify-between gap-4 p-4 text-left sm:p-8"
+                                :aria-expanded="bukaEmail.toString()"
+                                aria-controls="form-email">
+                            <span class="block">
+                                <span class="block text-lg font-bold text-gray-900">Ubah Email</span>
+                                <span class="mt-1 block text-sm text-gray-600">Ganti alamat email dengan verifikasi OTP. Email baru harus aktif.</span>
+                            </span>
+                            <svg :class="bukaEmail ? 'rotate-180' : ''"
+                                 class="h-5 w-5 shrink-0 text-gray-500 transition-transform"
+                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <div id="form-email" x-show="bukaEmail" x-cloak x-transition class="px-4 pb-4 sm:px-8 sm:pb-8">
+                            <div class="max-w-2xl">
+                                @include('profile.partials.update-email-form')
+                            </div>
                         </div>
                     </div>
 
@@ -128,6 +171,15 @@
                             </div>
                         </div>
                     </div>
+
+                    {{-- Zona bahaya: hanya untuk admin dan konsultan --}}
+                    @if ($role !== 'audiens')
+                        <div class="rounded-2xl bg-white p-4 shadow-md sm:p-8" style="border-left: 4px solid #DC2626;">
+                            <div class="max-w-2xl">
+                                @include('profile.partials.delete-user-form')
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
