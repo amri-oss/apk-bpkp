@@ -9,36 +9,55 @@
         </p>
     </header>
 
-    <form id="send-verification" method="post" action="{{ route('verification.send') }}">
-        @csrf
-    </form>
-
     <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-6 space-y-6">
         @csrf
         @method('patch')
+
+        <div>
+            <h3 class="text-sm font-bold uppercase tracking-wide text-gray-500">Data Pribadi</h3>
+            <p class="mt-1 text-xs text-gray-500">Lengkapi data diri Anda agar profil lebih rapi.</p>
+        </div>
 
         @if ($user->role === 'audiens')
             {{-- Foto profil --}}
             <div>
                 <x-input-label for="foto_profil" value="Foto Profil" />
 
-                <div style="display: flex; align-items: center; gap: 16px; margin-top: 8px;">
+                <div class="mt-2 flex items-center gap-4">
                     @if ($user->foto_profil)
                         <img id="foto-preview" src="{{ asset('storage/' . $user->foto_profil) }}" alt="Foto profil"
-                             style="width: 80px; height: 80px; min-width: 80px; border-radius: 9999px; object-fit: cover; border: 2px solid #D1D5DB;">
+                             class="h-20 w-20 shrink-0 rounded-full border-2 border-gray-300 object-cover">
                     @else
                         <img id="foto-preview" src="" alt="Preview foto"
-                             style="display: none; width: 80px; height: 80px; min-width: 80px; border-radius: 9999px; object-fit: cover; border: 2px solid #D1D5DB;">
+                             class="hidden h-20 w-20 shrink-0 rounded-full border-2 border-gray-300 object-cover">
 
                         <div id="foto-placeholder"
-                             style="width: 80px; height: 80px; min-width: 80px; border-radius: 9999px; background: #8FB4E0; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700;">
+                             class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#8FB4E0] text-3xl font-bold text-white">
                             {{ strtoupper(substr($user->name, 0, 1)) }}
                         </div>
                     @endif
 
-                    <input type="file" id="foto_profil" name="foto_profil" accept="image/*"
-                           class="block w-full text-sm text-gray-700 border border-gray-300 rounded-xl"
-                           style="padding: 10px 12px;">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label for="foto_profil"
+                                   class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                Ganti Foto
+                            </label>
+
+                            @if ($user->foto_profil)
+                                <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100">
+                                    <input type="checkbox" name="hapus_foto" value="1" class="rounded border-red-300 text-red-600 focus:ring-red-500">
+                                    Hapus Foto
+                                </label>
+                            @endif
+                        </div>
+
+                        <input type="file" id="foto_profil" name="foto_profil" accept="image/*" class="sr-only">
+                        <p id="foto-nama-file" class="mt-2 truncate text-xs text-gray-500">Belum ada file dipilih.</p>
+                    </div>
                 </div>
 
                 <p class="mt-2 text-xs text-gray-500">
@@ -46,13 +65,6 @@
                 </p>
 
                 <x-input-error class="mt-2" :messages="$errors->get('foto_profil')" />
-
-                @if ($user->foto_profil)
-                    <label style="display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: #4B5563;">
-                        <input type="checkbox" name="hapus_foto" value="1" class="rounded border-gray-300">
-                        Hapus foto profil saat ini
-                    </label>
-                @endif
             </div>
         @endif
 
@@ -71,9 +83,17 @@
                               style="border-radius: 12px; height: 46px;"
                               max="{{ now()->subDay()->format('Y-m-d') }}"
                               :value="old('tanggal_lahir', $user->tanggal_lahir ? \Carbon\Carbon::parse($user->tanggal_lahir)->format('Y-m-d') : '')" />
+                @if (! old('tanggal_lahir', $user->tanggal_lahir))
+                    <p class="mt-1 text-xs text-gray-500">Belum diisi. Lengkapi agar profil Anda lebih rapi.</p>
+                @endif
                 <x-input-error class="mt-2" :messages="$errors->get('tanggal_lahir')" />
             </div>
         @endif
+
+        <div class="pt-2 border-t border-gray-200">
+            <h3 class="text-sm font-bold uppercase tracking-wide text-gray-500">Kontak</h3>
+            <p class="mt-1 text-xs text-gray-500">Email dipakai untuk masuk dan menerima kode OTP.</p>
+        </div>
 
         <div>
             <x-input-label for="email" value="Email" />
@@ -81,24 +101,6 @@
                           style="border-radius: 12px; height: 46px;"
                           :value="old('email', $user->email)" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
-
-            @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
-                <div>
-                    <p class="text-sm mt-2 text-gray-800">
-                        Alamat email kamu belum terverifikasi.
-
-                        <button form="send-verification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none">
-                            Klik di sini untuk kirim ulang email verifikasi.
-                        </button>
-                    </p>
-
-                    @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-600">
-                            Link verifikasi baru sudah dikirim ke email kamu.
-                        </p>
-                    @endif
-                </div>
-            @endif
         </div>
 
         <div class="flex items-center gap-4">
@@ -115,17 +117,27 @@
     </form>
 
     <script>
-        // Preview foto langsung saat pilih file baru
+        // Preview foto dan tampilkan nama file yang dipilih
         (function () {
             const input = document.getElementById('foto_profil');
             if (!input) return;
 
+            const namaFile = document.getElementById('foto-nama-file');
+
             input.addEventListener('change', function (e) {
                 const file = e.target.files[0];
-                if (!file) return;
+
+                if (!file) {
+                    if (namaFile) namaFile.textContent = 'Belum ada file dipilih.';
+                    return;
+                }
+
+                if (namaFile) namaFile.textContent = file.name;
 
                 const img = document.getElementById('foto-preview');
                 const placeholder = document.getElementById('foto-placeholder');
+
+                if (!img) return;
 
                 img.src = URL.createObjectURL(file);
                 img.style.display = 'block';

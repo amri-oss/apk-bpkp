@@ -12,13 +12,40 @@ class ProfileTest extends TestCase
 
     public function test_profile_page_is_displayed(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'audiens']);
 
         $response = $this
             ->actingAs($user)
             ->get('/profile');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertSee('Data Pribadi')
+            ->assertSee('Kontak')
+            ->assertSee('Email terverifikasi')
+            ->assertSee('Ubah Password')
+            ->assertSee('Edit Profil')
+            ->assertSee('Ganti Foto');
+    }
+
+    public function test_profile_page_is_displayed_for_konsultan(): void
+    {
+        $user = User::factory()->create(['role' => 'konsultan']);
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Email terverifikasi')
+            ->assertSee('Ubah Password');
+    }
+
+    public function test_profile_page_is_displayed_for_admin(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Ubah Password');
     }
 
     public function test_profile_information_can_be_updated(): void
