@@ -119,7 +119,7 @@
 
                     {{-- Ubah email lewat OTP (bisa dibuka/tutup) --}}
                     <div id="kartu-ubah-email"
-                         x-data="{ bukaEmail: {{ (session()->has('ganti_email_otp') || $errors->gantiEmail->any() || in_array(session('status'), ['otp-ganti-email-terkirim', 'email-diubah'], true)) ? 'true' : 'false' }} }"
+                         x-data="{ bukaEmail: {{ (session()->has('ganti_email_otp') || $errors->gantiEmail->any() || session('status') === 'otp-ganti-email-terkirim') ? 'true' : 'false' }} }"
                          class="overflow-hidden rounded-2xl bg-white shadow-md"
                          style="border-left: 4px solid #7C3AED; scroll-margin-top: 128px;">
                         <button type="button"

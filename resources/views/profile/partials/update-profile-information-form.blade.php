@@ -18,6 +18,32 @@
             <p class="mt-1 text-xs text-gray-500">Lengkapi data diri Anda agar profil lebih rapi.</p>
         </div>
 
+        @if (session('status') === 'profile-updated')
+            <div class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+                <svg class="mt-0.5 h-5 w-5 shrink-0 text-green-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>
+                    <strong class="font-bold">Tersimpan.</strong>
+                    <span class="mt-0.5 block text-xs text-green-700">Perubahan data profil berhasil disimpan.</span>
+                </span>
+            </div>
+        @endif
+
+        @if (session('status') === 'email-diubah')
+            <div class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+                <svg class="mt-0.5 h-5 w-5 shrink-0 text-green-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>
+                    <strong class="font-bold">Email akun berhasil diubah dan sudah terverifikasi.</strong>
+                    <span class="mt-0.5 block text-xs text-green-700">
+                        Gunakan email baru <strong class="break-all">{{ $user->email }}</strong> untuk masuk berikutnya.
+                    </span>
+                </span>
+            </div>
+        @endif
+
         @if ($user->role === 'audiens')
             {{-- Foto profil --}}
             <div>
@@ -120,11 +146,6 @@
                     style="background: #0A84FF; color: #ffffff; font-weight: 700; font-size: 14px; padding: 10px 28px; border-radius: 12px; border: 0; cursor: pointer;">
                 Simpan
             </button>
-
-            @if (session('status') === 'profile-updated')
-                <p x-data="{ show: true }" x-show="show" x-transition x-init="setTimeout(() => show = false, 2500)"
-                   class="text-sm font-semibold text-green-600">Tersimpan.</p>
-            @endif
         </div>
     </form>
 

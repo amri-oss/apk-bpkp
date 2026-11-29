@@ -72,6 +72,12 @@ class ProfileTest extends TestCase
         $user->refresh();
 
         $this->assertSame('Test User', $user->name);
+
+        // Konfirmasi tampil di bagian Data Pribadi.
+        $this->get('/profile')
+            ->assertOk()
+            ->assertSee('Data Pribadi')
+            ->assertSee('Tersimpan.');
     }
 
     public function test_email_is_not_changed_through_profile_update(): void
@@ -156,6 +162,12 @@ class ProfileTest extends TestCase
 
         $this->assertSame('baru@example.com', $user->email);
         $this->assertNotNull($user->email_verified_at);
+
+        // Konfirmasi ditampilkan di bagian Data Pribadi agar langsung terlihat.
+        $this->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('Data Pribadi')
+            ->assertSee('Email akun berhasil diubah dan sudah terverifikasi.');
     }
 
     public function test_email_change_rejects_wrong_otp(): void

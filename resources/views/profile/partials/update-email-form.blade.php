@@ -1,15 +1,8 @@
 @php
     $emailMenunggu = session('ganti_email_otp.email');
-    $statusEmail = session('status');
 @endphp
 
 <section class="space-y-5">
-    @if ($statusEmail === 'email-diubah')
-        <div class="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">
-            Email akun berhasil diubah dan sudah terverifikasi.
-        </div>
-    @endif
-
     @if ($emailMenunggu)
         <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
             Kode OTP sudah dikirim ke <strong class="break-all">{{ $emailMenunggu }}</strong>.
