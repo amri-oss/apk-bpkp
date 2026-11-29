@@ -13,42 +13,56 @@
             default => ucfirst($konsultasi->status),
         };
         $statusColor = match($konsultasi->status) {
-            'berlangsung' => 'text-[#1E3A8A]',
-            'menunggu' => 'text-[#b45309]',
-            'selesai' => 'text-[#64748b]',
-            default => 'text-[#64748b]',
+            'berlangsung' => 'text-emerald-600',
+            'menunggu' => 'text-amber-600',
+            'selesai' => 'text-slate-500',
+            default => 'text-slate-500',
+        };
+        $statusDot = match($konsultasi->status) {
+            'berlangsung' => 'bg-emerald-500',
+            'menunggu' => 'bg-amber-500',
+            'selesai' => 'bg-slate-400',
+            default => 'bg-slate-400',
         };
         $disclaimerKonsultasi = 'Disclaimer: Jawaban dalam konsultasi online ini merupakan pendapat normatif dan tidak mewakili sikap resmi BPKP. Pendapat resmi hanya dapat disampaikan melalui surat resmi sesuai ketentuan peraturan perundang-undangan yang berlaku.';
     @endphp
 
-    <div class="wa-main-header px-3 sm:px-4 py-1.5 sm:py-2 shrink-0">
+    <div class="wa-main-header px-3 sm:px-5 py-2.5 shrink-0">
         <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                 @if ($showBack ?? false)
                     <a href="{{ auth()->user()->role === 'konsultan' ? route('konsultan.obrolan', ['daftar' => 1]) : route('audiens.konsultasi-saya', ['daftar' => 1]) }}"
-                       class="sm:hidden shrink-0 inline-flex items-center justify-center w-9 h-9 -ml-1 rounded-full text-[#64748b] hover:bg-[#e8eef5] transition"
+                       class="sm:hidden shrink-0 inline-flex items-center justify-center w-9 h-9 -ml-1 rounded-xl text-[#64748b] hover:bg-[#F4F7FB] transition"
                        aria-label="Kembali ke daftar">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                         </svg>
                     </a>
                 @endif
-                <div class="w-10 h-10 shrink-0 rounded-full bg-[#e8eef5] text-[#1E3A8A] flex items-center justify-center font-semibold">
-                    {{ $lawanInisial }}
+                <div class="relative shrink-0">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-[#1E3A8A] to-[#3B82F6] text-white flex items-center justify-center font-semibold text-sm shadow-sm">
+                        {{ $lawanInisial }}
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white {{ $statusDot }}"></span>
                 </div>
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 min-w-0">
-                        <h2 class="wa-title font-medium text-[15px] sm:text-base leading-tight truncate">{{ $lawanNama }}</h2>
+                        <h2 class="wa-title font-bold text-[15px] sm:text-base leading-tight truncate">{{ $lawanNama }}</h2>
                         @if ($konsultasi->topik || $konsultasi->topik_lainnya)
-                            <span class="hidden sm:inline-flex text-[11px] font-medium bg-white text-[#1E3A8A] px-2 py-0.5 rounded-full whitespace-nowrap max-w-[220px] truncate border border-[#b9c2cd]">
+                            <span class="hidden sm:inline-flex text-[11px] font-semibold bg-[#EFF4FF] text-[#1E3A8A] px-2 py-0.5 rounded-full whitespace-nowrap max-w-[220px] truncate">
                                 {{ $konsultasi->topik->nama_topik ?? $konsultasi->topik_lainnya }}
                             </span>
                         @endif
                     </div>
-                    <p id="status-obrolan" class="text-xs {{ $statusColor }} font-medium mt-0.5" data-status-label="{{ $statusLabel }}">{{ $statusLabel }}</p>
-                    <p class="text-[11px] text-[#64748b] mt-0.5 truncate">
-                        ID Konsul: <span class="font-semibold text-[#172b45]">{{ $konsultasi->label_konsultasi }}</span>
-                    </p>
+                    <div class="flex items-center gap-2 mt-1 min-w-0">
+                        <span class="inline-flex items-center gap-1.5 shrink-0">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $statusDot }}"></span>
+                            <span id="status-obrolan" class="text-[11px] {{ $statusColor }} font-semibold" data-status-label="{{ $statusLabel }}">{{ $statusLabel }}</span>
+                        </span>
+                        <span class="text-[11px] text-[#94A3B8] truncate">
+                            ID <span class="font-semibold text-[#64748b]">{{ $konsultasi->label_konsultasi }}</span>
+                        </span>
+                    </div>
                 </div>
             </div>
 
@@ -58,7 +72,12 @@
                           onsubmit="return confirm('Tandai konsultasi ini sebagai selesai?')">
                         @csrf
                         @method('PATCH')
-                        <button type="submit" class="wa-action-btn wa-action-btn-success">Tandai Selesai</button>
+                        <button type="submit" class="wa-action-btn wa-action-btn-success inline-flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            Tandai Selesai
+                        </button>
                     </form>
                 </div>
             @endif
@@ -66,19 +85,22 @@
 
         @if ($konsultasi->topik || $konsultasi->topik_lainnya)
             <div class="sm:hidden mt-2">
-                <span class="inline-flex text-[11px] font-medium bg-white text-[#1E3A8A] px-2 py-0.5 rounded-full max-w-full truncate border border-[#b9c2cd]">
+                <span class="inline-flex text-[11px] font-semibold bg-[#EFF4FF] text-[#1E3A8A] px-2 py-0.5 rounded-full max-w-full truncate">
                     {{ $konsultasi->topik->nama_topik ?? $konsultasi->topik_lainnya }}
                 </span>
             </div>
         @endif
 
         @if (!in_array($konsultasi->status, ['menunggu', 'selesai'], true))
-            <div class="flex sm:hidden items-center gap-2 mt-2.5 pt-2.5 border-t border-[#b9c2cd]">
+            <div class="flex sm:hidden items-center gap-2 mt-2.5 pt-2.5 border-t border-[#EEF2F8]">
                 <form action="{{ route('konsultasi.selesai', $konsultasi->id) }}" method="POST" class="flex-1"
                       onsubmit="return confirm('Tandai konsultasi ini sebagai selesai?')">
                     @csrf
                     @method('PATCH')
-                    <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#1E3A8A] bg-white hover:bg-[#e8eef5] px-3 py-2 rounded-lg transition">
+                    <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#1E3A8A] bg-[#EFF4FF] hover:bg-[#DBE7FE] px-3 py-2 rounded-xl transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
                         Tandai Selesai
                     </button>
                 </form>
@@ -86,17 +108,17 @@
         @endif
     </div>
 
-    <div class="wa-thread flex-1 overflow-y-auto px-3 sm:px-4 lg:px-5 py-1.5 flex flex-col gap-1.5 min-h-0" id="chat-box" style="flex: 1 1 0%; min-height: 0;">
+    <div class="wa-thread flex-1 overflow-y-auto px-3 sm:px-5 py-3 flex flex-col gap-2 min-h-0" id="chat-box" style="flex: 1 1 0%; min-height: 0;">
 
         <div class="flex justify-center my-1">
-            <div class="max-w-[92%] sm:max-w-[80%] rounded-lg border border-[#f59e0b]/40 bg-[#fffbeb] px-3 py-2 text-[11px] sm:text-xs leading-relaxed text-[#92400e] text-center shadow-sm">
+            <div class="max-w-[92%] sm:max-w-[80%] rounded-2xl border border-amber-200/70 bg-amber-50/90 px-3.5 py-2 text-[11px] sm:text-xs leading-relaxed text-amber-800 text-center shadow-sm">
                 {{ $disclaimerKonsultasi }}
             </div>
         </div>
 
         @if ($konsultasi->topik || $konsultasi->topik_lainnya)
             <div class="flex justify-center mb-1">
-                <div class="wa-topic-chip rounded-lg px-3 py-1.5 text-[11px] sm:text-xs font-medium shadow-sm">
+                <div class="wa-topic-chip rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-semibold">
                     Topik: {{ $konsultasi->topik->nama_topik ?? $konsultasi->topik_lainnya }}
                 </div>
             </div>
@@ -111,32 +133,32 @@
                 data-milik-sendiri="{{ $pesan->pengirim_id === auth()->id() ? '1' : '0' }}">
 
                 @if (!$audiensMenungguPersetujuan && !$konsultanBelumKonfirmasi && $konsultasi->status !== 'selesai')
-                    <button class="btn-reply shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-[#64748b] opacity-0 group-hover:opacity-100 hover:text-[#172b45] hover:bg-[#e8eef5] transition text-base">
+                    <button class="btn-reply shrink-0 w-8 h-8 flex items-center justify-center rounded-xl bg-white border border-[#E6EDF6] text-[#64748b] opacity-0 group-hover:opacity-100 hover:text-[#1E3A8A] hover:border-[#BFDBFE] shadow-sm transition text-base">
                         ↩
                     </button>
                 @endif
 
-                <div class="pesan-bubble max-w-[85%] sm:max-w-[68%] lg:max-w-[55%] px-2 py-1 shadow-sm select-none {{ $pesan->pengirim_id === auth()->id() ? 'wa-bubble-out' : 'wa-bubble-in' }}"
+                <div class="pesan-bubble max-w-[85%] sm:max-w-[68%] lg:max-w-[55%] px-3 py-2 select-none {{ $pesan->pengirim_id === auth()->id() ? 'wa-bubble-out' : 'wa-bubble-in' }}"
                     style="-webkit-touch-callout: none; -webkit-user-select: none; touch-action: pan-y;">
 
                     @if ($pesan->balasKe)
-                        <div class="mb-1.5 pl-2 py-1 border-l-2 rounded {{ $pesan->pengirim_id === auth()->id() ? 'border-[#1E3A8A]/40 bg-[#1E3A8A]' : 'border-[#94a3b8]/30 bg-white' }} text-xs">
-                            <p class="font-semibold {{ $pesan->pengirim_id === auth()->id() ? 'text-[#bfdbfe]' : 'text-[#1E3A8A]' }}">{{ $pesan->balasKe->pengirim->name }}</p>
-                            <p class="truncate {{ $pesan->pengirim_id === auth()->id() ? 'text-white/80' : 'text-[#475569]' }}">{{ $pesan->balasKe->isi_pesan }}</p>
+                        <div class="mb-2 pl-2.5 py-1.5 border-l-[3px] rounded-lg {{ $pesan->pengirim_id === auth()->id() ? 'border-white/40 bg-white/10' : 'border-[#BFDBFE] bg-[#F4F7FB]' }} text-xs">
+                            <p class="font-semibold {{ $pesan->pengirim_id === auth()->id() ? 'text-white' : 'text-[#1E3A8A]' }}">{{ $pesan->balasKe->pengirim->name }}</p>
+                            <p class="truncate {{ $pesan->pengirim_id === auth()->id() ? 'text-white/80' : 'text-[#64748b]' }}">{{ $pesan->balasKe->isi_pesan }}</p>
                         </div>
                     @endif
 
                     @if ($pesan->file_path)
                         @php $isImage = str_starts_with((string) $pesan->file_tipe, 'image/'); @endphp
                         @if ($isImage)
-                            <a href="{{ asset('storage/' . $pesan->file_path) }}" target="_blank" class="block mb-1.5">
+                            <a href="{{ asset('storage/' . $pesan->file_path) }}" target="_blank" class="block mb-2">
                                 <img src="{{ asset('storage/' . $pesan->file_path) }}" alt="{{ $pesan->file_nama }}"
-                                     class="rounded-lg max-w-[240px] max-h-[240px] w-auto h-auto object-cover border border-white/10"
+                                     class="rounded-xl max-w-[240px] max-h-[240px] w-auto h-auto object-cover"
                                      loading="lazy">
                             </a>
                         @else
                             <a href="{{ asset('storage/' . $pesan->file_path) }}" target="_blank"
-                                class="flex items-center gap-2 mb-1.5 px-3 py-2 rounded-lg {{ $pesan->pengirim_id === auth()->id() ? 'bg-[#1E3A8A]' : 'bg-white' }}">
+                                class="flex items-center gap-2 mb-2 px-3 py-2 rounded-xl {{ $pesan->pengirim_id === auth()->id() ? 'bg-white/15 hover:bg-white/20' : 'bg-[#F4F7FB] hover:bg-[#E9EFF7]' }} transition">
                                 <span>📎</span>
                                 <span class="text-xs truncate {{ $pesan->pengirim_id === auth()->id() ? 'text-white' : 'text-[#172b45]' }}">{{ $pesan->file_nama }}</span>
                             </a>
@@ -144,9 +166,9 @@
                     @endif
 
                     @if ($pesan->isi_pesan)
-                        <p class="text-[13.5px] leading-snug pesan-isi whitespace-pre-wrap break-words">{{ $pesan->isi_pesan }}</p>
+                        <p class="text-[14px] leading-relaxed pesan-isi whitespace-pre-wrap break-words">{{ $pesan->isi_pesan }}</p>
                     @endif
-                    <p class="text-[10px] wa-bubble-meta mt-0.5 text-right">
+                    <p class="text-[10px] wa-bubble-meta mt-1 text-right">
                         {{ $pesan->created_at->format('H:i') }}
                         @if ($pesan->pengirim_id === auth()->id())
                             <span class="status-baca {{ $pesan->dibaca_at ? 'text-[#93c5fd]' : '' }}">{{ $pesan->dibaca_at ? ' ✓✓' : ' ✓' }}</span>
@@ -158,32 +180,36 @@
     </div>
 
     @if ($audiensMenungguPersetujuan)
-        <div class="border-t border-[#b9c2cd] bg-white px-5 py-4 text-center shrink-0" style="flex-shrink: 0;">
-            <p class="text-sm font-semibold text-[#172b45]">Menunggu persetujuan konsultan</p>
-            <p class="mt-1 text-xs text-[#64748b]">Deskripsi konsultasi Anda sudah dikirim. Kolom pesan akan tersedia setelah konsultasi diterima.</p>
+        <div class="border-t border-[#E6EDF6] bg-white px-5 py-4 text-center shrink-0" style="flex-shrink: 0;">
+            <div class="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                Menunggu persetujuan
+            </div>
+            <p class="mt-2 text-sm font-semibold text-[#172b45]">Menunggu persetujuan konsultan</p>
+            <p class="mt-1 text-xs text-[#64748b] leading-relaxed">Deskripsi konsultasi Anda sudah dikirim. Kolom pesan akan tersedia setelah konsultasi diterima.</p>
         </div>
     @elseif ($konsultanBelumKonfirmasi)
-        <div class="border-t border-[#b9c2cd] bg-white px-5 py-4 shrink-0" style="flex-shrink: 0;" x-data="{ tolakOpen: false, alasanTolak: '' }">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="border-t border-[#E6EDF6] bg-white px-4 sm:px-5 py-4 shrink-0" style="flex-shrink: 0;" x-data="{ tolakOpen: false, alasanTolak: '' }">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-[#FFFBEB] border border-amber-200/70 px-3.5 py-3">
                 <div>
                     <p class="text-sm font-semibold text-[#172b45] flex items-center gap-1.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#b45309]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                         Konfirmasi Permintaan Konsultasi
                     </p>
-                    <p class="mt-0.5 text-xs text-[#64748b]">Anda hanya dapat melihat pesan permintaan ini. Silakan konfirmasi untuk mulai merespon dan membalas pesan.</p>
+                    <p class="mt-1 text-xs text-[#64748b] leading-relaxed">Anda hanya dapat melihat pesan permintaan ini. Silakan konfirmasi untuk mulai merespon dan membalas pesan.</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                     <button type="button" @click="tolakOpen = true; $nextTick(() => $refs.alasanTolak.focus())"
-                        class="px-4 py-2 bg-[#fee2e2] hover:bg-[#fecaca] text-[#f87171] text-xs font-semibold rounded-lg transition">
+                        class="px-4 py-2 bg-white border border-red-200 hover:bg-red-50 text-red-600 text-xs font-semibold rounded-xl transition">
                         Tolak
                     </button>
                     <form action="{{ route('konsultasi.terima', $konsultasi->id) }}" method="POST">
                         @csrf
                         @method('PATCH')
                         <button type="submit"
-                            class="px-4 py-2 bg-[#1E3A8A] hover:bg-[#2563eb] text-white text-xs font-semibold rounded-lg transition">
+                            class="px-4 py-2 bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] hover:brightness-110 text-white text-xs font-semibold rounded-xl shadow-sm transition">
                             Terima Permintaan
                         </button>
                     </form>
@@ -212,58 +238,122 @@
         </div>
     @else
         @if ($konsultasi->status === 'selesai')
-            <div class="px-3 pt-2 pb-2 wa-input-bar shrink-0" style="flex-shrink: 0;">
-                <div class="max-w-3xl mx-auto rounded-xl border border-[#b9c2cd] bg-white px-3 py-2.5 shadow-sm">
-                    <div class="flex items-center justify-center gap-2 text-sm font-medium text-[#475569] text-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                        </svg>
-                        <span>Konsultasi ini sudah selesai. Anda tidak dapat mengirim pesan lagi.</span>
+            <div class="px-3 sm:px-5 pt-2 pb-3 wa-input-bar shrink-0" style="flex-shrink: 0;">
+                <div class="max-w-3xl mx-auto rounded-2xl border border-[#E6EDF6] bg-white px-3.5 py-3 shadow-sm">
+                    <div class="flex items-center justify-center gap-2.5 text-sm font-medium text-[#475569] text-center">
+                        <span class="w-8 h-8 shrink-0 rounded-xl bg-[#F4F7FB] text-[#64748b] flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                        </span>
+                        <span class="text-left leading-snug">Konsultasi ini sudah selesai. Anda tidak dapat mengirim pesan lagi.</span>
                     </div>
-                    <div class="mt-2 rounded-lg border border-[#f59e0b]/40 bg-[#fffbeb] px-3 py-2 text-[11px] sm:text-xs leading-relaxed text-[#92400e] text-center">
+                    <div class="mt-2.5 rounded-xl border border-amber-200/70 bg-amber-50/90 px-3 py-2 text-[11px] sm:text-xs leading-relaxed text-amber-800 text-center">
                         {{ $disclaimerKonsultasi }}
                     </div>
                     @if ($konsultasi->alasan_tolak)
-                        <div class="mt-2 bg-[#fee2e2] border border-[#fca5a5] text-[#991b1b] rounded-lg px-3 py-2 text-xs sm:text-sm">
+                        <div class="mt-2 rounded-xl border border-red-200 bg-red-50 text-red-700 px-3 py-2 text-xs sm:text-sm">
                             <span class="font-semibold">Alasan penolakan:</span> {{ $konsultasi->alasan_tolak }}
                         </div>
                     @endif
                 </div>
             </div>
         @else
-            <div class="wa-input-bar px-3 sm:px-4 pt-2.5 pb-2.5 shrink-0" style="flex-shrink: 0;">
-                <div id="file-preview" class="hidden mb-2 bg-white border-l-4 border-[#1E3A8A] px-3 py-2 rounded-lg flex justify-between items-center">
-                    <p class="text-xs text-[#1E3A8A] truncate" id="file-preview-nama"></p>
-                    <button type="button" id="btn-batal-file" class="text-[#64748b] hover:text-[#f87171] text-sm ml-2">✕</button>
+            <div class="wa-input-bar px-3 sm:px-5 py-3 shrink-0" style="flex-shrink: 0;">
+                <div id="file-preview" class="hidden mb-2.5 bg-[#F4F7FB] border border-[#E6EDF6] border-l-[3px] border-l-[#1E3A8A] px-3 py-2 rounded-xl flex justify-between items-center gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 shrink-0 rounded-lg bg-white border border-[#E6EDF6] text-[#1E3A8A] flex items-center justify-center">
+                            <svg id="file-preview-ikon-dokumen" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 3v5a1 1 0 001 1h5" />
+                            </svg>
+                            <svg id="file-preview-ikon-gambar" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </span>
+                        <div class="min-w-0">
+                            <p id="file-preview-jenis" class="text-[10px] font-semibold uppercase tracking-wide text-[#94A3B8]">Dokumen PDF</p>
+                            <p class="text-xs text-[#1E3A8A] truncate" id="file-preview-nama"></p>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-batal-file" class="shrink-0 text-[#94A3B8] hover:text-red-500 text-sm ml-1 transition">✕</button>
                 </div>
 
-                <div id="reply-preview" class="hidden mb-2 bg-white border-l-4 border-[#1E3A8A] px-3 py-2 rounded-lg flex justify-between items-start">
+                <div id="reply-preview" class="hidden mb-2.5 bg-[#F4F7FB] border border-[#E6EDF6] border-l-[3px] border-l-[#1E3A8A] px-3 py-2 rounded-xl flex justify-between items-start">
                     <div class="min-w-0">
-                        <p class="text-xs font-semibold text-[#60A5FA]" id="reply-nama"></p>
+                        <p class="text-xs font-semibold text-[#1E3A8A]" id="reply-nama"></p>
                         <p class="text-xs text-[#64748b] truncate" id="reply-isi"></p>
                     </div>
-                    <button type="button" id="btn-batal-reply" class="text-[#64748b] hover:text-[#f87171] text-sm ml-2 shrink-0">✕</button>
+                    <button type="button" id="btn-batal-reply" class="text-[#94A3B8] hover:text-red-500 text-sm ml-2 shrink-0 transition">✕</button>
                 </div>
 
-                <form id="form-pesan" class="flex gap-2 items-center">
-                    <label for="input-file"
-                        class="cursor-pointer w-10 h-10 shrink-0 flex items-center justify-center rounded-full text-[#64748b] hover:text-[#172b45] hover:bg-[#e8eef5] transition"
-                        title="Kirim file/foto">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                        </svg>
-                    </label>
-                    <input type="file" id="input-file" class="hidden">
+                <form id="form-pesan" class="flex gap-2 items-center max-w-4xl mx-auto">
+                    <div class="relative shrink-0" x-data="{ lampiranOpen: false }"
+                         @click.outside="lampiranOpen = false"
+                         @keydown.escape.window="lampiranOpen = false">
+                        <button type="button" id="btn-lampiran"
+                            @click="lampiranOpen = !lampiranOpen"
+                            :class="lampiranOpen ? 'text-[#1E3A8A] border-[#BFDBFE] bg-white' : ''"
+                            class="w-11 h-11 flex items-center justify-center rounded-xl bg-[#F4F7FB] border border-[#E6EDF6] text-[#64748b] hover:text-[#1E3A8A] hover:border-[#BFDBFE] hover:bg-white transition"
+                            title="Lampirkan file" aria-label="Lampirkan file" aria-haspopup="true" :aria-expanded="lampiranOpen">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                            </svg>
+                        </button>
+
+                        <div x-cloak x-show="lampiranOpen"
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 translate-y-1"
+                             x-transition:enter-end="opacity-100 translate-y-0"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 translate-y-0"
+                             x-transition:leave-end="opacity-0 translate-y-1"
+                             class="absolute bottom-full left-0 mb-2 w-64 rounded-2xl border border-[#E6EDF6] bg-white p-1.5 shadow-xl shadow-slate-900/10 z-30">
+                            <p class="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#94A3B8]">Pilih jenis lampiran</p>
+
+                            <button type="button" @click="lampiranOpen = false; pilihLampiran('dokumen')"
+                                class="w-full flex items-start gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-[#F4F7FB] transition">
+                                <span class="w-9 h-9 shrink-0 rounded-lg bg-red-50 text-red-500 flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 3v5a1 1 0 001 1h5" />
+                                    </svg>
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block text-[13px] font-semibold text-[#172b45]">Dokumen</span>
+                                    <span class="block text-[11px] text-[#94A3B8]">PDF, maksimal 5 MB</span>
+                                </span>
+                            </button>
+
+                            <button type="button" @click="lampiranOpen = false; pilihLampiran('gambar')"
+                                class="w-full flex items-start gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-[#F4F7FB] transition">
+                                <span class="w-9 h-9 shrink-0 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block text-[13px] font-semibold text-[#172b45]">Gambar</span>
+                                    <span class="block text-[11px] text-[#94A3B8]">JPG/JPEG/PNG, maksimal 500 KB</span>
+                                </span>
+                            </button>
+                        </div>
+
+                        <input type="file" id="input-file" class="hidden" accept=".pdf,application/pdf">
+                    </div>
                     <input type="text" id="input-pesan" autocomplete="off"
-                        class="wa-input flex-1 rounded-full px-4 py-2.5 text-sm"
+                        class="wa-input flex-1 rounded-2xl px-4 py-3 text-sm"
                         placeholder="Tulis pesan...">
                     <button type="submit"
-                        class="wa-send-btn w-10 h-10 shrink-0 flex items-center justify-center rounded-full transition">
+                        class="wa-send-btn w-11 h-11 shrink-0 flex items-center justify-center rounded-2xl transition"
+                        aria-label="Kirim pesan">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 11.5l18-7-7 18-2.5-7.5L3 11.5z" />
                         </svg>
                     </button>
                 </form>
+
+                <p id="error-lampiran" class="hidden max-w-4xl mx-auto mt-2 text-xs font-medium text-red-600"></p>
             </div>
         @endif
     @endif
@@ -295,6 +385,10 @@
         const inputFile = document.getElementById('input-file');
         const filePreview = document.getElementById('file-preview');
         const filePreviewNama = document.getElementById('file-preview-nama');
+        const filePreviewJenis = document.getElementById('file-preview-jenis');
+        const filePreviewIkonDokumen = document.getElementById('file-preview-ikon-dokumen');
+        const filePreviewIkonGambar = document.getElementById('file-preview-ikon-gambar');
+        const errorLampiran = document.getElementById('error-lampiran');
         const btnBatalFile = document.getElementById('btn-batal-file');
         const btnHapusSemuaList = document.querySelectorAll('[data-hapus-semua]');
         if (!form) {
@@ -367,18 +461,103 @@
 
         btnBatalReply.addEventListener('click', batalReply);
 
-        inputFile.addEventListener('change', function () {
-            if (inputFile.files.length > 0) {
-                filePreviewNama.textContent = '📎 ' + inputFile.files[0].name;
-                filePreview.classList.remove('hidden');
-            } else {
-                filePreview.classList.add('hidden');
+        // Aturan lampiran: PDF maksimal 5 MB, gambar JPG/JPEG/PNG maksimal 500 KB.
+        const BATAS_LAMPIRAN = {
+            dokumen: {
+                accept: '.pdf,application/pdf',
+                ekstensi: ['pdf'],
+                maksKb: 5120,
+                label: 'Dokumen PDF maksimal 5 MB',
+                jenis: 'Dokumen PDF',
+            },
+            gambar: {
+                accept: '.jpg,.jpeg,.png,image/jpeg,image/png',
+                ekstensi: ['jpg', 'jpeg', 'png'],
+                maksKb: 512,
+                label: 'Gambar JPG/JPEG/PNG maksimal 500 KB',
+                jenis: 'Gambar',
+            },
+        };
+        let jenisLampiran = 'dokumen';
+
+        window.pilihLampiran = function (jenis) {
+            const aturan = BATAS_LAMPIRAN[jenis];
+            if (!aturan) return;
+
+            jenisLampiran = jenis;
+            inputFile.accept = aturan.accept;
+            inputFile.value = '';
+            inputFile.click();
+        };
+
+        function formatUkuranFile(bytes) {
+            if (bytes >= 1024 * 1024) {
+                return (bytes / (1024 * 1024)).toFixed(1).replace('.0', '') + ' MB';
             }
+            return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+        }
+
+        function tampilkanErrorLampiran(pesan) {
+            if (!errorLampiran) return;
+            errorLampiran.textContent = pesan;
+            errorLampiran.classList.remove('hidden');
+        }
+
+        function sembunyikanErrorLampiran() {
+            if (!errorLampiran) return;
+            errorLampiran.textContent = '';
+            errorLampiran.classList.add('hidden');
+        }
+
+        function sembunyikanPreviewFile() {
+            filePreview.classList.add('hidden');
+            filePreviewNama.textContent = '';
+        }
+
+        function fileLampiranValid(file) {
+            const aturan = BATAS_LAMPIRAN[jenisLampiran];
+            const ekstensi = (file.name.split('.').pop() || '').toLowerCase();
+
+            if (!aturan.ekstensi.includes(ekstensi)) {
+                tampilkanErrorLampiran('Format file tidak didukung. ' + aturan.label + '.');
+                return false;
+            }
+
+            if (file.size > aturan.maksKb * 1024) {
+                tampilkanErrorLampiran('Ukuran file terlalu besar. ' + aturan.label + '.');
+                return false;
+            }
+
+            sembunyikanErrorLampiran();
+            return true;
+        }
+
+        inputFile.addEventListener('change', function () {
+            const file = inputFile.files[0];
+
+            if (!file) {
+                sembunyikanPreviewFile();
+                return;
+            }
+
+            if (!fileLampiranValid(file)) {
+                inputFile.value = '';
+                sembunyikanPreviewFile();
+                return;
+            }
+
+            const aturan = BATAS_LAMPIRAN[jenisLampiran];
+            filePreviewJenis.textContent = aturan.jenis;
+            filePreviewNama.textContent = file.name + ' · ' + formatUkuranFile(file.size);
+            filePreviewIkonDokumen.classList.toggle('hidden', jenisLampiran !== 'dokumen');
+            filePreviewIkonGambar.classList.toggle('hidden', jenisLampiran !== 'gambar');
+            filePreview.classList.remove('hidden');
         });
 
         btnBatalFile.addEventListener('click', function () {
             inputFile.value = '';
-            filePreview.classList.add('hidden');
+            sembunyikanPreviewFile();
+            sembunyikanErrorLampiran();
         });
 
         function isGambarFile(tipe, nama) {
@@ -403,13 +582,13 @@
             wrapper.dataset.milikSendiri = milikSendiri ? '1' : '0';
 
             const btnReply = document.createElement('button');
-            btnReply.className = 'btn-reply shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-gray-400 opacity-0 group-hover:opacity-100 hover:text-blue-600 hover:bg-white transition text-base';
+            btnReply.className = 'btn-reply shrink-0 w-8 h-8 flex items-center justify-center rounded-xl bg-white border border-[#E6EDF6] text-[#64748b] opacity-0 group-hover:opacity-100 hover:text-[#1E3A8A] hover:border-[#BFDBFE] shadow-sm transition text-base';
             btnReply.textContent = '↩';
             btnReply.addEventListener('click', () => setReply(id, isiPesan, namaPengirim));
             wrapper.appendChild(btnReply);
 
             const inner = document.createElement('div');
-            inner.className = 'pesan-bubble max-w-[85%] sm:max-w-[68%] lg:max-w-[55%] px-2 py-1 shadow-sm select-none ' +
+            inner.className = 'pesan-bubble max-w-[85%] sm:max-w-[68%] lg:max-w-[55%] px-3 py-2 select-none ' +
                 (milikSendiri ? 'wa-bubble-out' : 'wa-bubble-in');
             inner.style.webkitTouchCallout = 'none';
             inner.style.webkitUserSelect = 'none';
@@ -417,13 +596,13 @@
 
             if (balasKe) {
                 const kutipan = document.createElement('div');
-                kutipan.className = 'mb-1.5 pl-2 py-1 border-l-2 rounded ' +
-                    (milikSendiri ? 'border-[#1E3A8A]/40 bg-[#1E3A8A]' : 'border-[#94a3b8]/30 bg-white') + ' text-xs';
+                kutipan.className = 'mb-2 pl-2.5 py-1.5 border-l-[3px] rounded-lg ' +
+                    (milikSendiri ? 'border-white/40 bg-white/10' : 'border-[#BFDBFE] bg-[#F4F7FB]') + ' text-xs';
                 const pNama = document.createElement('p');
-                pNama.className = 'font-semibold ' + (milikSendiri ? 'text-[#bfdbfe]' : 'text-[#1E3A8A]');
+                pNama.className = 'font-semibold ' + (milikSendiri ? 'text-white' : 'text-[#1E3A8A]');
                 pNama.textContent = balasKe.pengirim_nama;
                 const pIsi = document.createElement('p');
-                pIsi.className = 'truncate ' + (milikSendiri ? 'text-white/80' : 'text-[#475569]');
+                pIsi.className = 'truncate ' + (milikSendiri ? 'text-white/80' : 'text-[#64748b]');
                 pIsi.textContent = balasKe.isi_pesan || '[File]';
                 kutipan.appendChild(pNama);
                 kutipan.appendChild(pIsi);
@@ -436,11 +615,11 @@
                     const a = document.createElement('a');
                     a.href = fileUrl;
                     a.target = '_blank';
-                    a.className = 'block mb-1.5';
+                    a.className = 'block mb-2';
                     const img = document.createElement('img');
                     img.src = fileUrl;
                     img.alt = fileNama || 'Gambar';
-                    img.className = 'rounded-lg max-w-[240px] max-h-[240px] w-auto h-auto object-cover border border-white/10';
+                    img.className = 'rounded-xl max-w-[240px] max-h-[240px] w-auto h-auto object-cover';
                     img.loading = 'lazy';
                     a.appendChild(img);
                     inner.appendChild(a);
@@ -448,8 +627,8 @@
                     const a = document.createElement('a');
                     a.href = fileUrl;
                     a.target = '_blank';
-                    a.className = 'flex items-center gap-2 mb-1.5 px-3 py-2 rounded-lg ' +
-                        (milikSendiri ? 'bg-[#1E3A8A]' : 'bg-white');
+                    a.className = 'flex items-center gap-2 mb-2 px-3 py-2 rounded-xl transition ' +
+                        (milikSendiri ? 'bg-white/15 hover:bg-white/20' : 'bg-[#F4F7FB] hover:bg-[#E9EFF7]');
                     const span1 = document.createElement('span');
                     span1.textContent = '📎';
                     const span2 = document.createElement('span');
@@ -463,13 +642,13 @@
 
             if (isiPesan) {
                 const p1 = document.createElement('p');
-                p1.className = 'text-[13.5px] leading-snug pesan-isi whitespace-pre-wrap break-words';
+                p1.className = 'text-[14px] leading-relaxed pesan-isi whitespace-pre-wrap break-words';
                 p1.textContent = isiPesan;
                 inner.appendChild(p1);
             }
 
             const p2 = document.createElement('p');
-            p2.className = 'text-[10px] wa-bubble-meta mt-0.5 text-right';
+            p2.className = 'text-[10px] wa-bubble-meta mt-1 text-right';
             p2.textContent = waktu;
             if (milikSendiri) {
                 const statusBaca = document.createElement('span');
@@ -649,12 +828,41 @@
                     },
                     body: formData,
                 });
-                const data = await res.json();
-                if (data && data.success) {
+                let data = null;
+                try {
+                    data = await res.json();
+                } catch (e) {
+                    data = null;
+                }
+
+                if (res.ok && data && data.success) {
                     // Ganti bubble sementara dengan data dari server
                     const tempEl = document.getElementById(`pesan-${tempId}`);
                     if (tempEl) tempEl.remove();
                     buatBubble(data.id, isiPesan, 'Baru saja', userId, namaSaya, data.balas_ke || balasKeSaatIni, data.file_url, data.file_nama, data.file_tipe);
+                } else {
+                    // Gagal kirim: buang bubble sementara, kembalikan isi pesan dan
+                    // lampiran, lalu tampilkan alasan dari server (mis. file terlalu besar).
+                    const tempEl = document.getElementById(`pesan-${tempId}`);
+                    if (tempEl) tempEl.remove();
+
+                    if (isiPesan && !input.value) {
+                        input.value = isiPesan;
+                    }
+
+                    if (file && !inputFile.files.length) {
+                        try {
+                            const dt = new DataTransfer();
+                            dt.items.add(file);
+                            inputFile.files = dt.items;
+                            inputFile.dispatchEvent(new Event('change'));
+                        } catch (e) { /* abaikan */ }
+                    }
+
+                    const daftarError = data && data.errors ? Object.values(data.errors)[0] : null;
+                    const pesanError = (data && (data.message || (daftarError && daftarError[0])))
+                        || 'Pesan gagal dikirim. Silakan coba lagi.';
+                    tampilkanErrorLampiran(pesanError);
                 }
             } catch (err) {
                 console.error('Gagal mengirim:', err);

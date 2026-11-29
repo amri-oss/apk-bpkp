@@ -123,8 +123,27 @@ class PesanController extends Controller
         $validated = $request->validate([
             'isi_pesan' => 'nullable|string|max:2000',
             'balas_ke_id' => 'nullable|exists:pesans,id',
-            'file' => 'nullable|file|max:10240|mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,zip',
+            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+        ], [
+            'file.mimes' => 'Lampiran hanya boleh berupa dokumen PDF atau gambar JPG, JPEG, dan PNG.',
+            'file.max' => 'Ukuran lampiran terlalu besar. PDF maksimal 5 MB, gambar maksimal 500 KB.',
+            'file.file' => 'Lampiran gagal diunggah. Silakan pilih file lain.',
         ]);
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $adalahPdf = $file->getMimeType() === 'application/pdf'
+                || strtolower((string) $file->getClientOriginalExtension()) === 'pdf';
+            $batasKb = $adalahPdf ? 5120 : 512;
+            $labelLampiran = $adalahPdf ? 'Dokumen PDF' : 'Gambar';
+
+            if ($file->getSize() > $batasKb * 1024) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $labelLampiran . ' maksimal ' . ($batasKb >= 1024 ? ($batasKb / 1024) . ' MB' : $batasKb . ' KB') . '.',
+                ], 422);
+            }
+        }
 
         if (empty($validated['isi_pesan']) && !$request->hasFile('file')) {
             return response()->json(['success' => false, 'message' => 'Pesan atau file wajib diisi.'], 422);
