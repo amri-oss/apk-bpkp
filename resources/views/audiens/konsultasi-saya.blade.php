@@ -30,7 +30,7 @@
                         </div>
                     </div>
 
-                    <div class="flex-1 min-h-0 overflow-y-auto" id="daftar-obrolan-audiens">
+                    <div class="wa-chat-scroll flex-1 min-h-0 overflow-y-auto" id="daftar-obrolan-audiens">
                         @include('partials._daftar-konsultasi', [
                             'konsultasis' => $konsultasis,
                             'sisi' => 'konsultan',

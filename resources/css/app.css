@@ -16,10 +16,18 @@
         --app-border: #dce4ee;
     }
 
+    html {
+        /* Cegah pembesaran teks otomatis di iOS saat perangkat diputar. */
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+
     body {
         color: var(--app-ink);
         background: var(--app-canvas);
         font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+        /* Matikan double-tap zoom; geser/scroll tetap normal. */
+        touch-action: manipulation;
     }
 }
 
@@ -78,6 +86,22 @@
         .wa-shell { border-radius: 0; }
         .wa-input-bar { padding-bottom: calc(.625rem + env(safe-area-inset-bottom, 0px)) !important; }
         .wa-sidebar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+        /* Layar tidak bisa diperbesar dengan cubit (pinch zoom) di perangkat sentuh. */
+        html, body { touch-action: pan-x pan-y; }
+
+        /* Daftar obrolan harus bisa digulir. Sidebar dibuat mengisi tinggi
+           shell; kalau tingginya mengikuti isi, daftar terpotong overflow
+           hidden dan tidak ada area yang bisa di-scroll. */
+        .wa-shell > .wa-sidebar {
+            flex: 1 1 auto;
+            height: 100%;
+            min-height: 0;
+        }
+        .wa-chat-scroll {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
     }
     .chat-page-container, .chat-page-grid { height: 100%; min-height: 0; }
     .chat-page-grid { grid-template-rows: minmax(0, 1fr); }

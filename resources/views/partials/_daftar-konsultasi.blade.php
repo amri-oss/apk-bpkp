@@ -12,7 +12,7 @@
     - $aktifId (opsional, id konsultasi yang sedang dibuka)
 --}}
 
-<div class="wa-chat-list h-full">
+<div class="wa-chat-list min-h-full">
 
     @forelse ($konsultasis as $k)
 
