@@ -78,11 +78,36 @@ class Konsultasi extends Model
     }
 
     /**
-     * Kunci session penanda respon konsultasi sudah dibaca pengguna.
+     * Penanda "respon konsultasi ini sudah dibaca" per pengguna.
+     *
+     * Disimpan di tabel konsultasi_respon_dibaca (bukan session) supaya
+     * bertahan setelah logout, sesi kedaluwarsa, dan terbawa antar perangkat.
      */
-    public static function kunciSessionRespon(int $userId, int $konsultasiId): string
+    public function penandaResponDibaca()
     {
-        return 'konsultasi_respon_dibaca.' . $userId . '.' . $konsultasiId;
+        return $this->hasMany(KonsultasiResponDibaca::class);
+    }
+
+    /**
+     * Catat bahwa pengguna sudah melihat respon konsultasi ini.
+     */
+    public function tandaiResponDibacaOleh(int $userId): void
+    {
+        KonsultasiResponDibaca::updateOrCreate(
+            ['user_id' => $userId, 'konsultasi_id' => $this->id],
+            ['kunci' => $this->kunciRespon(), 'dibaca_pada' => now()]
+        );
+    }
+
+    /**
+     * Peta konsultasi_id => kunci respon yang sudah dibaca pengguna.
+     * Satu query untuk seluruh daftar notifikasi.
+     */
+    public static function petaResponDibaca(int $userId): array
+    {
+        return KonsultasiResponDibaca::where('user_id', $userId)
+            ->pluck('kunci', 'konsultasi_id')
+            ->all();
     }
 
     /**

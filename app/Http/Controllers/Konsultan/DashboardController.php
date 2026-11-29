@@ -44,9 +44,7 @@ class DashboardController extends Controller
 
         if ($selected) {
             // Tandai respon konsultasi ini sudah dibaca saat obrolan dibuka.
-            session([
-                Konsultasi::kunciSessionRespon($user->id, $selected->id) => $selected->kunciRespon(),
-            ]);
+            $selected->tandaiResponDibacaOleh($user->id);
 
             $selected->load([
                 'pesans' => function ($query) use ($user, $selected) {

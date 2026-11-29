@@ -114,6 +114,9 @@
         $versiAktivitas = \App\Models\Konsultasi::versiAktivitasDari($semuaKonsultasi);
         $versiPesan = \App\Models\Konsultasi::versiPesanDari($semuaKonsultasi);
 
+        // Penanda respon sudah dibaca (tabel konsultasi_respon_dibaca, bukan session)
+        $petaResponDibaca = \App\Models\Konsultasi::petaResponDibaca($user->id);
+
         // Tampilkan respon terbaru (7 hari terakhir) agar tidak menumpuk
         // dengan konsultasi lama yang sudah selesai.
         $semuaRespon = $semuaKonsultasi
@@ -136,7 +139,7 @@
                 return true;
             })
             ->sortByDesc('updated_at')
-            ->map(function ($konsultasi) use ($user, $role) {
+            ->map(function ($konsultasi) use ($user, $role, $petaResponDibaca) {
                 $jenis = $konsultasi->jenisRespon();
 
                 $warna = match ($jenis) {
@@ -157,11 +160,9 @@
                         default => 'Konsultasi telah diselesaikan',
                     };
 
-                $kunciDibaca = \App\Models\Konsultasi::kunciSessionRespon($user->id, $konsultasi->id);
-
                 return [
                     'jenis' => 'respon',
-                    'dibaca' => session($kunciDibaca) === $konsultasi->kunciRespon(),
+                    'dibaca' => ($petaResponDibaca[$konsultasi->id] ?? null) === $konsultasi->kunciRespon(),
                     'judul' => $konsultasi->judulRespon(),
                     'label' => $konsultasi->label_konsultasi,
                     'warna' => $warna,
